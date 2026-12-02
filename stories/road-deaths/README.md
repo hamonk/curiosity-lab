@@ -1,0 +1,44 @@
+# Road deaths: Texas vs France, and the US vs the world
+
+**Question:** How dangerous are the roads in the US compared with other rich countries, and how does a single state like Texas compare with a whole country like France?
+
+**Short answer:** In 2023, Texas had 14.0 road deaths per 100,000 people, almost 3 times metropolitan France's 4.8. Only Massachusetts (4.8) gets as low as France; every other state is higher.
+
+![Texas vs France, 2015-2023](charts/texas-vs-france.png)
+
+## What the data says
+
+- **Texas vs France:** the gap held all of 2015–2023: Texas between 12.5 and 15.2 per 100,000, France between 3.9 and 5.4.
+- **Covid years:** France fell to 3.9 in 2020 (lockdowns, less driving), while Texas *rose* to 13.3 and peaked at 15.2 in 2021. The US as a whole followed Texas.
+- **Texas vs other states:** Texas ranks 19th deadliest of 50 states + DC. Mississippi is worst at 24.9, five times France.
+- **US vs the world:** in the WHO's 2019 estimates the US (12.7) is below the median of 183 countries (15.3), but 2–6 times higher than Western Europe, Japan, Canada and Australia (2.1–5.3).
+
+![US states vs France, 2023](charts/states-vs-france.png)
+
+![Countries, 2019](charts/countries.png)
+
+## Data
+
+| Source | What | Years |
+| --- | --- | --- |
+| [NHTSA FARS](https://www.nhtsa.gov/research-data/fatality-analysis-reporting-system-fars) | Every fatal crash on US public roads, deaths within 30 days | 2015–2023 |
+| [US Census Bureau](https://www.census.gov/programs-surveys/popest.html) | State and US population, July 1 estimates | 2015–2023 |
+| [Eurostat `tran_sf_roadus`](https://ec.europa.eu/eurostat/databrowser/view/tran_sf_roadus/default/table) | People killed in road accidents, metropolitan France | 2015–2023 |
+| [Eurostat `demo_r_pjanaggr3`](https://ec.europa.eu/eurostat/databrowser/view/demo_r_pjanaggr3/default/table) | Population on January 1, France minus overseas regions | 2015–2023 |
+| [WHO via World Bank `SH.STA.TRAF.P5`](https://data.worldbank.org/indicator/SH.STA.TRAF.P5) | Modelled road death rate per 100,000, all countries | 2019 (latest published) |
+
+Computed numbers are in [`data/`](data/).
+
+## Caveats
+
+- **Counts vs estimates:** the Texas/US/France rates are official counts. The country chart uses WHO *modelled estimates*, which correct for under-reporting; they are comparable across countries but not exactly equal to official counts (WHO France 2019: 5.1, Eurostat count: 5.0; WHO US: 12.7, FARS: 11.1).
+- **Per person, not per kilometre:** Americans drive much more than the French. Deaths per billion vehicle-km would separate "more driving" from "more dangerous driving"; a good next story.
+- **France scope:** the rates cover metropolitan France only, for both deaths and population. Eurostat's regional series (`tran_r_acci`) adds the overseas regions to France only from 2017, so it would break the trend.
+
+## Reproduce
+
+```sh
+uv run stories/road-deaths/story.py
+```
+
+The first run downloads about 300 MB of FARS files into `.cache/` (not committed); later runs are offline.
