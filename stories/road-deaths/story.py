@@ -70,15 +70,28 @@ def us_states() -> pd.DataFrame:
 
 
 def france() -> pd.DataFrame:
-    """Observed counts (police reports, deaths within 30 days), France incl. overseas regions."""
+    """Observed counts (police reports, deaths within 30 days) for metropolitan France.
+
+    `tran_r_acci` adds overseas regions (FRY) to France only from 2017, so use the
+    mainland-only `tran_sf_roadus` series and subtract FRY from the population.
+    """
     period = {"sinceTimePeriod": YEARS[0], "untilTimePeriod": LATEST}
-    deaths = eurostat.get("tran_r_acci", geo="FR", unit="NR", victim="KIL", **period)
-    pop = eurostat.get("demo_gind", geo="FR", indic_de="JAN", **period)
-    df = (
-        deaths[["time", "value"]]
-        .rename(columns={"time": "year", "value": "deaths"})
-        .merge(pop[["time", "value"]].rename(columns={"time": "year", "value": "population"}))
+    deaths = eurostat.get(
+        "tran_sf_roadus", geo="FR", unit="NR", age="TOTAL", sex="T", pers_cat="TOTAL", **period
     )
+    pop = eurostat.get(
+        "demo_r_pjanaggr3", geo=["FR", "FRY"], unit="NR", sex="T", age="TOTAL", **period
+    )
+    pop = pop.pivot(index="time", columns="geo", values="value")
+    df = pd.DataFrame(
+        {
+            "year": list(YEARS),
+            "deaths": deaths.set_index("time")["value"].reindex(YEARS).to_numpy(),
+            "population": (pop["FR"] - pop["FRY"]).reindex(YEARS).to_numpy(),
+        }
+    )
+    if df.isna().any().any():
+        raise ValueError(f"Missing France data:\n{df[df.isna().any(axis=1)]}")
     df["rate"] = per_100k(df["deaths"], df["population"])
     return df.assign(name="France")
 
@@ -114,7 +127,7 @@ def texas_vs_france(states: pd.DataFrame, fr: pd.DataFrame) -> pd.DataFrame:
     style.save(
         fig,
         HERE / "charts" / "texas-vs-france.png",
-        "NHTSA FARS, US Census Bureau, Eurostat (tran_r_acci, demo_gind)",
+        "NHTSA FARS, US Census Bureau, Eurostat (tran_sf_roadus, demo_r_pjanaggr3)",
     )
     print(rates.pivot(index="year", columns="name", values="rate").round(1).to_string())
     return rates
