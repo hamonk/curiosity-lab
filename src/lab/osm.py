@@ -25,6 +25,8 @@ def overpass(query: str) -> dict:
             response = requests.post(url, data={"data": query}, headers=HEADERS, timeout=(15, 300))
             response.raise_for_status()
             data = response.json()
+            if "error" in data.get("remark", ""):  # e.g. a timeout after a partial answer
+                raise ValueError(f"Overpass error from {url}: {data['remark']}")
         except (requests.RequestException, ValueError) as exc:
             error = exc
             continue
