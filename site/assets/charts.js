@@ -271,7 +271,9 @@ export function rankBars(container, { items, reference, selected, onSelect, form
 
   return {
     update(next) {
-      const sameKeys = next.items?.every((d) => rows.has(d.key)) ?? true;
+      const sameKeys = next.items
+        ? next.items.length === rows.size && next.items.every((d) => rows.has(d.key))
+        : true;
       state = { ...state, ...next };
       if (!width) return;
       const max = Math.max(...state.items.map((d) => d.value), state.reference?.value ?? 0);
