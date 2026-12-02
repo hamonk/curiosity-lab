@@ -112,6 +112,7 @@ function spreadLabels(items, minGap, lo, hi) {
 /** Multi-series line chart with a hover crosshair. series: [{label, color, values, width}] */
 export function lineChart(container, { x, series, unit = "", format = fmt.one, height = 400 }) {
   let current = series;
+  let currentUnit = unit;
   let firstDraw = true;
   const redraw = responsive(container, draw);
 
@@ -130,7 +131,7 @@ export function lineChart(container, { x, series, unit = "", format = fmt.one, h
       svgEl("line", { x1: m.left, x2: width - m.right, y1: ys(t), y2: ys(t) }, grid);
       svgEl("text", { x: m.left - 8, y: ys(t), dy: "0.32em", "text-anchor": "end" }, grid, t);
     }
-    if (unit) svgEl("text", { x: m.left - 8, y: 12, class: "unit" }, svg, unit);
+    if (currentUnit) svgEl("text", { x: m.left - 8, y: 12, class: "unit" }, svg, currentUnit);
     const every = Math.ceil(x.length / Math.max(2, Math.floor((width - m.left - m.right) / 56)));
     x.forEach((v, i) => {
       if (i % every === 0 || i === x.length - 1) {
@@ -192,8 +193,9 @@ export function lineChart(container, { x, series, unit = "", format = fmt.one, h
   }
 
   return {
-    update(next) {
+    update(next, nextUnit = currentUnit) {
       current = next;
+      currentUnit = nextUnit;
       firstDraw = true;
       redraw();
     },
@@ -379,14 +381,15 @@ export function beeswarm(container, { points, groups, reference, highlight = {},
       svgEl("line", { x1: xs(t), x2: xs(t), y1: m.top - 4, y2: h - m.bottom }, grid);
       svgEl("text", { x: xs(t), y: h - 10, "text-anchor": "middle" }, grid, t);
     }
-    if (unit) svgEl("text", { x: width - m.right, y: h - 10, "text-anchor": "end", class: "unit" }, svg, unit);
+    if (unit && !narrow) svgEl("text", { x: width - m.right, y: m.top - 12, "text-anchor": "end", class: "unit" }, svg, unit);
     if (reference) {
       const x = xs(reference.value);
       svgEl("line", { x1: x, x2: x, y1: m.top - 8, y2: h - m.bottom, class: "swarm-ref" }, svg);
       svgEl("text", { x: x + 6, y: m.top - 12, class: "ref-label" }, svg, `${reference.label} ${format(reference.value)}`);
     }
     for (const row of layout) {
-      svgEl("text", { x: m.left, y: row.y - row.spread - r - 8, class: "group-label" }, svg, row.group);
+      const name = narrow && row.group.length > 30 ? `${row.group.slice(0, 28).trim()}…` : row.group;
+      svgEl("text", { x: m.left, y: row.y - row.spread - r - 8, class: "group-label" }, svg, name);
       for (const { p, px, py } of row.placed) {
         const c = svgEl("circle", { cx: px, cy: row.y + py, r, class: "dot" }, svg);
         c.addEventListener("pointermove", (e) => tooltip.show(

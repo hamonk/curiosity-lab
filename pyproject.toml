@@ -5,6 +5,7 @@ description = "Small data explorations, one story per folder."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "lxml>=6.2.1",
     "matplotlib>=3.9",
     "pandas>=2.2",
     "requests>=2.32",
