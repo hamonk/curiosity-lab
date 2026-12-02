@@ -1,0 +1,166 @@
+"""Road deaths: how countries compare, and how a US state (Texas) compares to a country (France)."""
+
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import pandas as pd
+
+from lab import census, eurostat, fars, style, worldbank
+
+HERE = Path(__file__).parent
+YEARS = range(2015, 2024)
+LATEST = YEARS[-1]
+WHO_YEAR = 2019
+COUNTRIES = [
+    "NOR",
+    "SWE",
+    "JPN",
+    "GBR",
+    "DEU",
+    "ESP",
+    "FRA",
+    "ITA",
+    "AUS",
+    "CAN",
+    "POL",
+    "USA",
+    "CHN",
+    "MEX",
+    "IND",
+    "BRA",
+    "ZAF",
+]
+
+
+def per_100k(deaths: pd.Series, population: pd.Series) -> pd.Series:
+    return deaths / population * 100_000
+
+
+def countries() -> pd.DataFrame:
+    """WHO modelled estimates: the only source that covers every country the same way."""
+    who = worldbank.indicator("SH.STA.TRAF.P5", start=WHO_YEAR, end=WHO_YEAR)
+    median = who["value"].median()
+    picked = who[who["iso3"].isin(COUNTRIES)].sort_values("value")
+    picked = picked[["iso3", "country", "year", "value"]].rename(columns={"value": "rate"})
+    picked.to_csv(HERE / "data" / f"countries_{WHO_YEAR}.csv", index=False)
+
+    fig, ax = plt.subplots(figsize=(9, 6.5))
+    colors = [style.HIGHLIGHT if c in ("FRA", "USA") else style.MUTED for c in picked["iso3"]]
+    ax.barh(picked["country"], picked["rate"], color=colors)
+    ax.axvline(median, color=style.ACCENT, linestyle="--")
+    ax.text(median + 0.3, 0.2, f"median of {len(who)} countries: {median:.1f}", color=style.ACCENT)
+    for y, rate in enumerate(picked["rate"]):
+        ax.text(rate + 0.2, y, f"{rate:.1f}", va="center", fontsize=9)
+    ax.set_title(f"Road deaths per 100,000 people, {WHO_YEAR}")
+    ax.set_xlabel("Deaths per 100,000 (WHO estimate)")
+    ax.grid(axis="y", visible=False)
+    style.save(fig, HERE / "charts" / "countries.png", "WHO via World Bank (SH.STA.TRAF.P5)")
+    print(f"WHO {WHO_YEAR}: world median {median:.1f}")
+    print(picked.to_string(index=False))
+    return picked
+
+
+def us_states() -> pd.DataFrame:
+    deaths = fars.deaths_by_state(YEARS)
+    pop = census.population(YEARS)
+    us = deaths.groupby("year", as_index=False)["deaths"].sum().assign(state_fips=census.US_FIPS)
+    df = pd.concat([deaths, us]).merge(pop, on=["state_fips", "year"])
+    df["rate"] = per_100k(df["deaths"], df["population"])
+    return df
+
+
+def france() -> pd.DataFrame:
+    """Observed counts (police reports, deaths within 30 days), France incl. overseas regions."""
+    period = {"sinceTimePeriod": YEARS[0], "untilTimePeriod": LATEST}
+    deaths = eurostat.get("tran_r_acci", geo="FR", unit="NR", victim="KIL", **period)
+    pop = eurostat.get("demo_gind", geo="FR", indic_de="JAN", **period)
+    df = (
+        deaths[["time", "value"]]
+        .rename(columns={"time": "year", "value": "deaths"})
+        .merge(pop[["time", "value"]].rename(columns={"time": "year", "value": "population"}))
+    )
+    df["rate"] = per_100k(df["deaths"], df["population"])
+    return df.assign(name="France")
+
+
+def texas_vs_france(states: pd.DataFrame, fr: pd.DataFrame) -> pd.DataFrame:
+    picked = states[states["name"].isin(["Texas", "United States"])]
+    cols = ["name", "year", "deaths", "population", "rate"]
+    rates = pd.concat([picked[cols], fr[cols]]).sort_values(["name", "year"])
+    rates.to_csv(HERE / "data" / "rates_by_year.csv", index=False, float_format="%.2f")
+
+    fig, ax = plt.subplots()
+    for name, color in [
+        ("Texas", style.HIGHLIGHT),
+        ("United States", style.MUTED),
+        ("France", style.ACCENT),
+    ]:
+        series = rates[rates["name"] == name]
+        ax.plot(series["year"], series["rate"], marker="o", color=color, linewidth=2.5)
+        last = series.iloc[-1]
+        ax.annotate(
+            f"{name} {last['rate']:.1f}",
+            (last["year"], last["rate"]),
+            xytext=(8, 0),
+            textcoords="offset points",
+            va="center",
+            color=color,
+        )
+    ax.set_ylim(0, None)
+    ax.set_xticks(list(YEARS))
+    ax.set_xlim(YEARS[0] - 0.3, LATEST + 1.8)
+    ax.set_title("Road deaths per 100,000 people: Texas vs France")
+    ax.set_ylabel("Deaths per 100,000 (observed counts)")
+    style.save(
+        fig,
+        HERE / "charts" / "texas-vs-france.png",
+        "NHTSA FARS, US Census Bureau, Eurostat (tran_r_acci, demo_gind)",
+    )
+    print(rates.pivot(index="year", columns="name", values="rate").round(1).to_string())
+    return rates
+
+
+def states_vs_france(states: pd.DataFrame, fr: pd.DataFrame) -> pd.DataFrame:
+    latest = states[(states["year"] == LATEST) & (states["state_fips"] != census.US_FIPS)]
+    latest = latest[latest["state_fips"] <= 56].sort_values("rate")
+    latest[["name", "deaths", "population", "rate"]].to_csv(
+        HERE / "data" / f"states_{LATEST}.csv", index=False, float_format="%.2f"
+    )
+    fr_rate = fr.loc[fr["year"] == LATEST, "rate"].item()
+
+    fig, ax = plt.subplots(figsize=(9, 11))
+    colors = [style.HIGHLIGHT if n == "Texas" else style.MUTED for n in latest["name"]]
+    ax.barh(latest["name"], latest["rate"], color=colors)
+    ax.axvline(fr_rate, color=style.ACCENT, linewidth=2)
+    ax.text(
+        fr_rate + 0.3, len(latest) - 1, f"France {fr_rate:.1f}", color=style.ACCENT, va="center"
+    )
+    ax.tick_params(axis="y", labelsize=8)
+    ax.margins(y=0.01)
+    ax.grid(axis="y", visible=False)
+    ax.set_title(f"Road deaths per 100,000 people: US states vs France, {LATEST}")
+    ax.set_xlabel("Deaths per 100,000 (observed counts)")
+    style.save(
+        fig, HERE / "charts" / "states-vs-france.png", "NHTSA FARS, US Census Bureau, Eurostat"
+    )
+    print(
+        f"{LATEST}: safest state {latest.iloc[0]['name']} {latest.iloc[0]['rate']:.1f}, "
+        f"worst {latest.iloc[-1]['name']} {latest.iloc[-1]['rate']:.1f}, "
+        f"Texas rank {list(latest['name']).index('Texas') + 1}/{len(latest)}, "
+        f"states below France: {(latest['rate'] < fr_rate).sum()}"
+    )
+    return latest
+
+
+def main() -> None:
+    style.apply()
+    (HERE / "data").mkdir(exist_ok=True)
+    countries()
+    states = us_states()
+    fr = france()
+    texas_vs_france(states, fr)
+    states_vs_france(states, fr)
+
+
+if __name__ == "__main__":
+    main()
