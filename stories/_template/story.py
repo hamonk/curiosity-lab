@@ -1,4 +1,4 @@
-"""{{title}}: fetch data, write data/*.csv and charts/*.png next to this file."""
+"""Fetch the data for this story, then write data/*.csv and charts/*.png next to this file."""
 
 from pathlib import Path
 
