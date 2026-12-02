@@ -38,3 +38,10 @@ def test_new_story_copies_template(stories):
 def test_new_story_rejects_bad_slug(stories):
     with pytest.raises(SystemExit):
         cli.new_story("Bad Slug", "x")
+
+
+def test_new_story_rejects_slug_used_by_site(stories, tmp_path, monkeypatch):
+    (tmp_path / "site" / "assets").mkdir(parents=True)
+    monkeypatch.setattr(cli.site, "SITE", tmp_path / "site")
+    with pytest.raises(SystemExit):
+        cli.new_story("assets", "x")

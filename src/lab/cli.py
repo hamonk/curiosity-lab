@@ -15,6 +15,8 @@ TEMPLATE = STORIES / "_template"
 def new_story(slug: str, title: str) -> None:
     if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", slug):
         sys.exit("Slug must be lowercase words separated by dashes, e.g. road-deaths")
+    if (site.SITE / slug).exists():
+        sys.exit(f"'{slug}' is already used by the site (site/{slug}); pick another slug")
     target = STORIES / slug
     if target.exists():
         sys.exit(f"{target} already exists")
