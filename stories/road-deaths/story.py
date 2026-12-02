@@ -1,16 +1,18 @@
 """Road deaths: how countries compare, and how a US state (Texas) compares to a country (France)."""
 
+import json
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import pandas as pd
 
-from lab import census, eurostat, fars, style, worldbank
+from lab import census, eurostat, fars, fhwa, oecd, style, worldbank
 
 HERE = Path(__file__).parent
 YEARS = range(2015, 2024)
 LATEST = YEARS[-1]
 WHO_YEAR = 2019
+MIN_KM_PER_PERSON = 2_000  # below this, a country's traffic data is likely incomplete
 COUNTRIES = [
     "NOR",
     "SWE",
@@ -66,6 +68,8 @@ def us_states() -> pd.DataFrame:
     us = deaths.groupby("year", as_index=False)["deaths"].sum().assign(state_fips=census.US_FIPS)
     df = pd.concat([deaths, us]).merge(pop, on=["state_fips", "year"])
     df["rate"] = per_100k(df["deaths"], df["population"])
+    df = df.merge(fhwa.vmt_by_state(YEARS), on=["name", "year"], how="left")
+    df["rate_km"] = df["deaths"] / df["vehicle_km"]
     return df
 
 
@@ -93,12 +97,29 @@ def france() -> pd.DataFrame:
     if df.isna().any().any():
         raise ValueError(f"Missing France data:\n{df[df.isna().any(axis=1)]}")
     df["rate"] = per_100k(df["deaths"], df["population"])
+    itf = itf_countries().query("iso3 == 'FRA'").set_index("year")["per_km"]
+    df["rate_km"] = itf.reindex(YEARS).to_numpy()
     return df.assign(name="France")
+
+
+def itf_countries() -> pd.DataFrame:
+    """ITF/OECD official counts: deaths per 100,000 people and per billion vehicle-km."""
+    raw = oecd.get("OECD.ITF", "DSD_INDICATORS@DF_SAFETY", start=YEARS[0])
+    raw = raw[(raw["MEASURE"] == "FATALITIES") & raw["UNIT_MEASURE"].isin(["10P5HB", "10P9VEHKM"])]
+    df = raw.pivot_table(
+        index=["REF_AREA", "Reference area", "TIME_PERIOD"],
+        columns="UNIT_MEASURE",
+        values="OBS_VALUE",
+    ).reset_index()
+    df.columns = ["iso3", "name", "year", "per_people", "per_km"]
+    km_per_person = df["per_people"] / df["per_km"] * 10_000
+    df.loc[km_per_person < MIN_KM_PER_PERSON, "per_km"] = None
+    return df
 
 
 def texas_vs_france(states: pd.DataFrame, fr: pd.DataFrame) -> pd.DataFrame:
     picked = states[states["name"].isin(["Texas", "United States"])]
-    cols = ["name", "year", "deaths", "population", "rate"]
+    cols = ["name", "year", "deaths", "population", "rate", "rate_km"]
     rates = pd.concat([picked[cols], fr[cols]]).sort_values(["name", "year"])
     rates.to_csv(HERE / "data" / "rates_by_year.csv", index=False, float_format="%.2f")
 
@@ -136,7 +157,7 @@ def texas_vs_france(states: pd.DataFrame, fr: pd.DataFrame) -> pd.DataFrame:
 def states_vs_france(states: pd.DataFrame, fr: pd.DataFrame) -> pd.DataFrame:
     latest = states[(states["year"] == LATEST) & (states["state_fips"] != census.US_FIPS)]
     latest = latest[latest["state_fips"] <= 56].sort_values("rate")
-    latest[["name", "deaths", "population", "rate"]].to_csv(
+    latest[["name", "deaths", "population", "rate", "vehicle_km", "rate_km"]].to_csv(
         HERE / "data" / f"states_{LATEST}.csv", index=False, float_format="%.2f"
     )
     fr_rate = fr.loc[fr["year"] == LATEST, "rate"].item()
@@ -165,6 +186,83 @@ def states_vs_france(states: pd.DataFrame, fr: pd.DataFrame) -> pd.DataFrame:
     return latest
 
 
+def per_km(states: pd.DataFrame, fr: pd.DataFrame) -> None:
+    rows = pd.concat([states[states["name"].isin(["Texas", "United States"])], fr]).query(
+        "year == @LATEST"
+    )
+    rows = rows.set_index("name").loc[["Texas", "United States", "France"]]
+    fig, axes = plt.subplots(1, 2, figsize=(9, 4.2))
+    palette = [style.HIGHLIGHT, style.MUTED, style.ACCENT]
+    for ax, column, title in [
+        (axes[0], "rate", "Per 100,000 people"),
+        (axes[1], "rate_km", "Per billion vehicle-km"),
+    ]:
+        ax.bar(rows.index, rows[column], color=palette)
+        for x, value in enumerate(rows[column]):
+            ax.text(x, value + 0.2, f"{value:.1f}", ha="center", fontweight="bold")
+        ax.set_title(title, fontsize=12)
+        ax.grid(axis="x", visible=False)
+    fig.suptitle(
+        f"Road deaths, {LATEST}: the gap shrinks per kilometre driven",
+        x=0.01,
+        ha="left",
+        fontweight="bold",
+        fontsize=14,
+    )
+    style.save(
+        fig, HERE / "charts" / "per-km.png", "NHTSA FARS, FHWA, US Census Bureau, Eurostat, ITF"
+    )
+    print(f"Per billion vehicle-km {LATEST}:", rows["rate_km"].round(2).to_dict())
+
+
+def page_data(states: pd.DataFrame, fr: pd.DataFrame) -> None:
+    """Everything the interactive page (index.html) needs, in one JSON file."""
+
+    def series(df: pd.DataFrame) -> dict:
+        df = df.sort_values("year")
+        return {
+            "rates": df["rate"].round(2).tolist(),
+            "rates_km": df["rate_km"].round(2).tolist(),
+            "deaths": df["deaths"].astype(int).tolist(),
+        }
+
+    def latest_value(df: pd.DataFrame, column: str) -> list | None:
+        recent = df.dropna(subset=[column]).query("year >= @LATEST - 2 and year <= @LATEST")
+        if recent.empty:
+            return None
+        row = recent.loc[recent["year"].idxmax()]
+        return [int(row["year"]), round(float(row[column]), 2)]
+
+    itf = itf_countries()
+    countries_latest = []
+    for (iso3, name), g in itf.groupby(["iso3", "name"]):
+        people = latest_value(g, "per_people")
+        if iso3 == "FRA":
+            people = [LATEST, round(float(fr.loc[fr["year"] == LATEST, "rate"].item()), 2)]
+        km = latest_value(g, "per_km")
+        if people or km:
+            countries_latest.append({"iso3": iso3, "name": name, "people": people, "km": km})
+
+    us_states = states[(states["state_fips"] != census.US_FIPS) & (states["state_fips"] <= 56)]
+    who = worldbank.indicator("SH.STA.TRAF.P5", start=WHO_YEAR, end=WHO_YEAR)
+    data = {
+        "years": list(YEARS),
+        "france": series(fr),
+        "us": series(states[states["state_fips"] == census.US_FIPS]),
+        "states": [{"name": name, **series(g)} for name, g in us_states.groupby("name")],
+        "countries": countries_latest,
+        "who": {
+            "year": WHO_YEAR,
+            "median": round(who["value"].median(), 2),
+            "countries": [
+                {"iso3": r.iso3, "name": r.country, "region": r.region, "rate": r.value}
+                for r in who.sort_values("value").itertuples()
+            ],
+        },
+    }
+    (HERE / "data" / "page.json").write_text(json.dumps(data, separators=(",", ":")))
+
+
 def main() -> None:
     style.apply()
     (HERE / "data").mkdir(exist_ok=True)
@@ -173,6 +271,8 @@ def main() -> None:
     fr = france()
     texas_vs_france(states, fr)
     states_vs_france(states, fr)
+    per_km(states, fr)
+    page_data(states, fr)
 
 
 if __name__ == "__main__":

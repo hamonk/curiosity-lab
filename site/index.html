@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Curiosity Lab</title>
+  <meta name="description" content="Small questions answered with public data and interactive charts.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%23d1495b'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/lab.css">
+</head>
+<body>
+  <nav class="topbar"><a class="brand" href="./">Curiosity Lab</a></nav>
+  <main class="wrap">
+    <header class="home-hero">
+      <p class="kicker">Data stories</p>
+      <h1>Small questions, <em>public data</em>.</h1>
+      <p class="dek">Each story starts with something I wondered about, then follows official numbers wherever they lead. Every chart is interactive.</p>
+    </header>
+    <section class="cards" id="cards"></section>
+  </main>
+  <footer><div class="wrap">Built from open data. Source code on <a href="https://github.com/hamonk/curiosity-lab">GitHub</a>.</div></footer>
+  <script type="module">
+    const stories = await (await fetch("stories.json")).json();
+    const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    document.getElementById("cards").innerHTML = stories.map((s) => `
+      <a class="card" href="${esc(s.slug)}/">
+        ${s.image ? `<img src="${esc(s.slug)}/${esc(s.image)}" alt="" loading="lazy">` : ""}
+        <div class="body">
+          <h3>${esc(s.title)}</h3>
+          <p class="question">${esc(s.question)}</p>
+          ${s.stat ? `<div class="big"><strong>${esc(s.stat.value)}</strong><span>${esc(s.stat.label)}</span></div>` : ""}
+        </div>
+      </a>`).join("");
+  </script>
+</body>
+</html>
