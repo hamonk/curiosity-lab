@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main  # also when called after a refresh commit, which github.sha predates
+          ref: ${{ github.ref_name }}  # branch tip, so a refresh commit made earlier in the run is included
       - uses: astral-sh/setup-uv@v5
       - run: uv run lab build
       - uses: actions/upload-pages-artifact@v3
