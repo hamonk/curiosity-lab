@@ -4,6 +4,7 @@ const COLORS = { trail: "#2a9d8f", sidewalk: "#8fa7b8", quiet: "#d9b26f", busy: 
 const NEAR_M = 1200;
 const SHOWN = 8;
 const $ = (id) => document.getElementById(id);
+const esc = (text) => String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const params = new URLSearchParams(location.search);
 
 let miles = [1, 2, 3].includes(+params.get("miles")) ? +params.get("miles") : 2;
@@ -86,7 +87,7 @@ function render() {
   $("loops").innerHTML = near.map((l) => {
     const pct = (k) => Math.round(l.mix[k] * 100);
     const mix = Object.keys(COLORS).map((k) => `<span style="width:${l.mix[k] * 100}%;background:${COLORS[k]}"></span>`).join("");
-    const via = l.names.length ? `Via ${l.names.slice(0, 3).join(", ")}` : "Unnamed paths and streets";
+    const via = l.names.length ? `Via ${l.names.slice(0, 3).map(esc).join(", ")}` : "Unnamed paths and streets";
     return `<li class="loop-card${l.id === activeId ? " active" : ""}" data-id="${l.id}" tabindex="0">
       <div class="top"><span class="dist">${(l.length_m / 1609.344).toFixed(2)} mi</span><span class="free">${pct("trail")}% trail</span></div>
       <div class="mixbar">${mix}</div>
