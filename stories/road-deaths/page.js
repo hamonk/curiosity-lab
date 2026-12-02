@@ -156,7 +156,7 @@ const countryTip = (d) => `<div class="tip-title">${d.label}</div>
 const countryBars = rankBars($("country-bars"), { items: countryItems(), selected: `US-${selected}`, tip: countryTip });
 
 function countriesSummary() {
-  const items = countryItems();
+  const items = countryItems().filter((d) => !d.key.startsWith("US-") || d.key === "US-Texas");
   const sorted = [...items].sort((a, b) => b.value - a.value);
   const rank = sorted.findIndex((d) => d.key === "US-Texas") + 1;
   const countries = items.filter((d) => !d.key.startsWith("US-") && d.key !== "USA");
