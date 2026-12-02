@@ -1,5 +1,6 @@
 """Car-free running loops in Coppell, TX: 1, 2 and 3 mile loops that end where they start."""
 
+import argparse
 import json
 import math
 from itertools import pairwise
@@ -93,11 +94,13 @@ def inside(point: tuple[float, float], ring: list[list[float]]) -> bool:
     return hit
 
 
-def load_network() -> tuple[nx.Graph, dict, list]:
+def load_network(refresh: bool = False) -> tuple[nx.Graph, dict, list]:
     city = osm.place(PLACE)
     south, north, west, east = map(float, city["boundingbox"])
     bbox = f"{south - BUFFER_DEG},{west - BUFFER_DEG},{north + BUFFER_DEG},{east + BUFFER_DEG}"
-    data = osm.overpass(f'[out:json][timeout:180];way["highway"]({bbox});out body;>;out skel qt;')
+    query = f'[out:json][timeout:180];way["highway"]({bbox});out body;>;out skel qt;'
+    data = osm.overpass(query, refresh=refresh)
+    print(f"OpenStreetMap data as of {data.get('osm3s', {}).get('timestamp_osm_base', 'unknown')}")
     coords = {e["id"]: (e["lat"], e["lon"]) for e in data["elements"] if e["type"] == "node"}
     graph = nx.Graph()
     for way in (e for e in data["elements"] if e["type"] == "way"):
@@ -363,7 +366,9 @@ def chart(graph: nx.Graph, coords: dict, loops: dict[int, list[dict]]) -> None:
 
 
 def main() -> None:
-    graph, coords, ring = load_network()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--refresh", action="store_true", help="download fresh OpenStreetMap data")
+    graph, coords, ring = load_network(refresh=parser.parse_args().refresh)
     net = contract(graph)
     starts = start_nodes(net, coords, ring)
     print(f"Network: {net.number_of_edges()} segments, {len(starts)} starting points")
