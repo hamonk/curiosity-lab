@@ -164,7 +164,7 @@ function countriesSummary() {
   $("countries-count").textContent = countries.length;
   $("countries-summary").textContent = worse.length
     ? `Counted ${METRICS[metric].short}, Texas would rank #${rank} of ${items.length}. Only ${worse.length} of the ${countries.length} countries are worse: ${worse.join(", ")}.`
-    : `Counted ${METRICS[metric].short}, Texas would rank #${rank} of ${items.length}: worse than every one of these ${countries.length} countries.`;
+    : `Counted ${METRICS[metric].short}, Texas would rank #${rank} of ${items.length}: worse than all ${countries.length} countries and the US average.`;
 }
 
 function select(name) {
