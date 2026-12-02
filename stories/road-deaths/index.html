@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Texas vs France: who dies on the road? · Curiosity Lab</title>
+  <meta name="description" content="Road deaths per person in Texas, every US state, France and 183 countries, with interactive charts.">
+  <meta property="og:image" content="charts/texas-vs-france.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/lab.css">
+  <script type="module" src="page.js"></script>
+</head>
+<body>
+  <nav class="topbar"><a class="brand" href="../">Curiosity Lab</a><span class="crumb">Road deaths</span></nav>
+  <main class="wrap">
+    <header class="hero">
+      <p class="kicker">Road safety · 2015–<span data-latest></span></p>
+      <h1>On the road, Texas is <em><span id="hero-ratio">…</span> as deadly</em> as France</h1>
+      <p class="dek">Texas has about 31 million people, France about 66 million. Yet more people die on Texas roads every year than in all of mainland France.</p>
+      <div class="stats">
+        <div class="stat red"><div class="value" id="stat-tx">–</div><div class="label">road deaths per 100,000 people in Texas, <span data-latest></span></div></div>
+        <div class="stat teal"><div class="value" id="stat-fr">–</div><div class="label">road deaths per 100,000 people in mainland France, <span data-latest></span></div></div>
+        <div class="stat"><div class="value" id="stat-lives">–</div><div class="label">fewer deaths in Texas in <span data-latest></span> if it had France's rate</div></div>
+      </div>
+    </header>
+
+    <section class="chapter">
+      <div class="prose">
+        <h2>A gap that never closes</h2>
+        <p class="lede">From 2015 to <span data-latest></span>, the Texas rate stayed between <span id="tx-range"></span>; France stayed between <span id="fr-range"></span>.</p>
+        <p>When Covid emptied the roads in 2020, France's rate fell to its lowest level. In Texas and the US as a whole, it went <em>up</em>, and kept rising in 2021. Pick any state to compare.</p>
+      </div>
+      <div class="panel">
+        <div class="controls">
+          <label>Compare France with <select id="state-picker" aria-label="State"></select></label>
+        </div>
+        <p class="callout" id="state-callout"></p>
+        <div id="line-chart"></div>
+      </div>
+    </section>
+
+    <section class="chapter">
+      <div class="prose">
+        <h2>Fifty states, one France</h2>
+        <p class="lede">Darker states have more road deaths per person. <span id="states-summary"></span></p>
+        <p>Drag the slider to replay the years. Click a state to compare it with France in the chart above.</p>
+      </div>
+      <div class="panel">
+        <div class="controls">
+          <label>Year <input type="range" id="year" min="0" step="1" aria-label="Year"><span class="year-badge" id="year-label"></span></label>
+        </div>
+        <div class="split">
+          <div>
+            <div id="tile-map"></div>
+            <div class="legend"><span>as low as France</span><span class="ramp" id="ramp"></span><span>5× France or more</span></div>
+          </div>
+          <div id="rank-bars"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapter">
+      <div class="prose">
+        <h2>The US in the world</h2>
+        <p class="lede">Across 183 countries, the US is below the median. It is still <span id="world-ratio"></span> the rate of France, and far above other rich countries.</p>
+        <p>These are WHO estimates for <span data-who-year></span>, the latest year published for every country. Each dot is a country. Hover over a dot, or search for a country.</p>
+      </div>
+      <div class="panel">
+        <div class="controls">
+          <label>Find a country <input type="search" id="country-search" list="country-list" placeholder="e.g. Japan"></label>
+          <datalist id="country-list"></datalist>
+        </div>
+        <div id="world"></div>
+      </div>
+    </section>
+
+    <section class="chapter method">
+      <div class="prose">
+        <h2>Sources and caveats</h2>
+        <table>
+          <tr><th>Source</th><th>Used for</th></tr>
+          <tr><td><a href="https://www.nhtsa.gov/research-data/fatality-analysis-reporting-system-fars">NHTSA FARS</a></td><td>Every fatal crash on US public roads (deaths within 30 days)</td></tr>
+          <tr><td><a href="https://www.census.gov/programs-surveys/popest.html">US Census Bureau</a></td><td>State and US population, July 1 estimates</td></tr>
+          <tr><td><a href="https://ec.europa.eu/eurostat/databrowser/view/tran_sf_roadus/default/table">Eurostat tran_sf_roadus</a>, <a href="https://ec.europa.eu/eurostat/databrowser/view/demo_r_pjanaggr3/default/table">demo_r_pjanaggr3</a></td><td>Road deaths and population, mainland France</td></tr>
+          <tr><td><a href="https://data.worldbank.org/indicator/SH.STA.TRAF.P5">WHO via World Bank</a></td><td>Modelled road death rate, all countries</td></tr>
+        </table>
+        <ul>
+          <li><b>Counts vs estimates.</b> The US and France charts use official counts. The world chart uses WHO estimates, which correct for under-reporting, so they don't exactly match the counts (WHO US 2019: 12.7, FARS: 11.1).</li>
+          <li><b>Per person, not per kilometre.</b> Americans drive much more than the French. Deaths per distance driven would separate "more driving" from "more dangerous driving".</li>
+          <li><b>Mainland France only.</b> Overseas regions are excluded from both deaths and population.</li>
+        </ul>
+        <p><a href="https://github.com/hamonk/curiosity-lab/tree/main/stories/road-deaths">Code and data on GitHub</a></p>
+      </div>
+    </section>
+  </main>
+  <footer><div class="wrap"><a href="../">← All stories</a></div></footer>
+</body>
+</html>

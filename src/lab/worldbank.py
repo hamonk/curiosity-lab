@@ -37,7 +37,11 @@ def countries() -> pd.DataFrame:
     path = fetch(f"{API}/country", "worldbank/countries.json", {"format": "json", "per_page": 400})
     records = json.loads(path.read_text())[1]
     return pd.DataFrame(
-        {"iso3": r["id"], "region": r["region"]["value"], "income": r["incomeLevel"]["value"]}
+        {
+            "iso3": r["id"],
+            "region": r["region"]["value"].strip(),
+            "income": r["incomeLevel"]["value"].strip(),
+        }
         for r in records
         if r["region"]["value"] != "Aggregates"
     )

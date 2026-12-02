@@ -1,5 +1,6 @@
-"""Fetch the data for this story, then write data/*.csv and charts/*.png next to this file."""
+"""Fetch the data for this story, then write data/ (CSV + JSON for the page) and charts/."""
 
+import json
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -14,6 +15,8 @@ def main() -> None:
     df = worldbank.indicator("SP.POP.TOTL", start=2023, end=2023)
     top = df.nlargest(10, "value")
     top.to_csv(HERE / "data" / "main.csv", index=False)
+    rows = [{"label": r.country, "value": round(r.value / 1e6, 1)} for r in top.itertuples()]
+    (HERE / "data" / "main.json").write_text(json.dumps(rows))
 
     fig, ax = plt.subplots()
     ax.barh(top["country"], top["value"] / 1e6, color=style.ACCENT)

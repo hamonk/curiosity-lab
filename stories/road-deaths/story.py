@@ -1,5 +1,6 @@
 """Road deaths: how countries compare, and how a US state (Texas) compares to a country (France)."""
 
+import json
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -165,6 +166,32 @@ def states_vs_france(states: pd.DataFrame, fr: pd.DataFrame) -> pd.DataFrame:
     return latest
 
 
+def page_data(states: pd.DataFrame, fr: pd.DataFrame) -> None:
+    """Everything the interactive page (index.html) needs, in one JSON file."""
+
+    def series(df: pd.DataFrame) -> dict:
+        df = df.sort_values("year")
+        return {"rates": df["rate"].round(2).tolist(), "deaths": df["deaths"].astype(int).tolist()}
+
+    us_states = states[(states["state_fips"] != census.US_FIPS) & (states["state_fips"] <= 56)]
+    who = worldbank.indicator("SH.STA.TRAF.P5", start=WHO_YEAR, end=WHO_YEAR)
+    data = {
+        "years": list(YEARS),
+        "france": series(fr),
+        "us": series(states[states["state_fips"] == census.US_FIPS]),
+        "states": [{"name": name, **series(g)} for name, g in us_states.groupby("name")],
+        "who": {
+            "year": WHO_YEAR,
+            "median": round(who["value"].median(), 2),
+            "countries": [
+                {"iso3": r.iso3, "name": r.country, "region": r.region, "rate": r.value}
+                for r in who.sort_values("value").itertuples()
+            ],
+        },
+    }
+    (HERE / "data" / "page.json").write_text(json.dumps(data, separators=(",", ":")))
+
+
 def main() -> None:
     style.apply()
     (HERE / "data").mkdir(exist_ok=True)
@@ -173,6 +200,7 @@ def main() -> None:
     fr = france()
     texas_vs_france(states, fr)
     states_vs_france(states, fr)
+    page_data(states, fr)
 
 
 if __name__ == "__main__":
