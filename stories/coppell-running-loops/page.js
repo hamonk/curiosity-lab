@@ -44,31 +44,39 @@ function metres([lat1, lon1], [lat2, lon2]) {
   return Math.hypot(x, (lat2 - lat1) * k) * 6371000;
 }
 
-function nearestIndex(points, point) {
-  let best = 0;
-  let bestD = Infinity;
-  points.forEach((p, i) => {
-    const d = metres(p, point);
-    if (d < bestD) {
-      bestD = d;
-      best = i;
+// Closest point to `point` on the loop's segments: { segment index, point, distance in metres }.
+function nearestOnLoop(points, point) {
+  const k = Math.PI / 180;
+  const sx = Math.cos(point[0] * k) * k * 6371000;
+  const sy = k * 6371000;
+  const xy = ([lat, lon]) => [(lon - point[1]) * sx, (lat - point[0]) * sy];
+  let best = { index: 0, point: points[0], distance: Infinity };
+  for (let i = 0; i < points.length - 1; i++) {
+    const [x1, y1] = xy(points[i]);
+    const [x2, y2] = xy(points[i + 1]);
+    const len2 = (x2 - x1) ** 2 + (y2 - y1) ** 2;
+    const t = len2 ? Math.max(0, Math.min(1, -(x1 * (x2 - x1) + y1 * (y2 - y1)) / len2)) : 0;
+    const x = x1 + t * (x2 - x1);
+    const y = y1 + t * (y2 - y1);
+    const distance = Math.hypot(x, y);
+    if (distance < best.distance) {
+      best = { index: i, point: [point[0] + y / sy, point[1] + x / sx], distance };
     }
-  });
-  return [best, bestD];
+  }
+  return best;
 }
 
 // The loop starting (and ending) at its point nearest to the pin.
 function rotated(loop) {
-  const ring = loop.points.slice(0, -1);
-  const [i] = nearestIndex(ring, pin);
-  const out = [...ring.slice(i), ...ring.slice(0, i)];
-  return [...out, out[0]];
+  const { index, point } = nearestOnLoop(loop.points, pin);
+  const start = point.map((v) => +v.toFixed(6));
+  return [start, ...loop.points.slice(index + 1), ...loop.points.slice(1, index + 1), start];
 }
 
 function candidates() {
   return data.loops
     .filter((l) => l.miles === miles)
-    .map((l) => ({ ...l, access: nearestIndex(l.points, pin)[1] }));
+    .map((l) => ({ ...l, access: nearestOnLoop(l.points, pin).distance }));
 }
 
 function render() {
