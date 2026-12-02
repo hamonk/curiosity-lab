@@ -14,10 +14,10 @@ OVERPASS_MIRRORS = [
 NOMINATIM = "https://nominatim.openstreetmap.org/search"
 
 
-def overpass(query: str) -> dict:
-    """Run an Overpass QL query (cached) and return the JSON response."""
+def overpass(query: str, refresh: bool = False) -> dict:
+    """Run an Overpass QL query (cached unless `refresh`) and return the JSON response."""
     path = CACHE_DIR / "osm" / f"overpass-{key(query)}.json"
-    if path.exists():
+    if path.exists() and not refresh:
         return json.loads(path.read_text())
     error = None
     for url in OVERPASS_MIRRORS:

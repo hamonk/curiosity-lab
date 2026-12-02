@@ -18,9 +18,16 @@
 - OpenStreetMap doesn't map every sidewalk. Where one is missing, a loop may follow the street it runs along.
 - Check busy crossings yourself before running.
 
-## Reproduce
+## Update after an OpenStreetMap edit
+
+1. Fix or add the path on [openstreetmap.org](https://www.openstreetmap.org) (both ends must join existing paths).
+2. On GitHub, go to **Actions → Refresh running loops → Run workflow**. It downloads fresh map data, recomputes the loops, commits them and redeploys the site (about 5 minutes).
+
+## Reproduce locally
 
 ```sh
-uv run stories/coppell-running-loops/story.py   # about 3 minutes
+uv run stories/coppell-running-loops/story.py --refresh   # fresh OpenStreetMap data, about 3 minutes
 uv run lab serve
 ```
+
+Without `--refresh`, the script reuses the map data cached in `.cache/osm/`.
