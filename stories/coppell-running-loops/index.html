@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Car-free running loops in Coppell · Curiosity Lab</title>
+  <meta name="description" content="1, 2 and 3-mile running loops in Coppell, TX, ranked by how much of the route stays away from cars.">
+  <meta property="og:image" content="charts/loops.png">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%23d1495b'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="../assets/lab.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module" src="page.js"></script>
+</head>
+<body>
+  <nav class="topbar"><a class="brand" href="../">Curiosity Lab</a><span class="crumb">Running loops</span></nav>
+  <main class="wrap">
+    <header class="hero hero-compact">
+      <p class="kicker">Running · Coppell, TX</p>
+      <h1>Run a loop, <em>skip the cars</em></h1>
+      <p class="dek">1, 2 and 3-mile loops (±10%) that finish where they start, never run the same stretch twice, and stay on trails and park paths as much as Coppell allows. Click the map where you want to start.</p>
+    </header>
+
+    <section class="map-app">
+      <aside class="map-side">
+        <div class="segmented" id="distance" role="group" aria-label="Distance">
+          <button data-miles="1" aria-pressed="false">1 mile</button>
+          <button data-miles="2" aria-pressed="true">2 miles</button>
+          <button data-miles="3" aria-pressed="false">3 miles</button>
+        </div>
+        <button class="ghost-button" id="locate" type="button">◎ Use my location</button>
+        <p class="callout" id="near-summary"></p>
+        <div class="mix-legend" id="mix-legend"></div>
+        <ol class="loop-list" id="loops"></ol>
+      </aside>
+      <div class="map-wrap">
+        <div id="map" aria-label="Map of running loops"></div>
+        <div class="map-legend" id="legend"></div>
+      </div>
+    </section>
+
+    <section class="chapter">
+      <div class="prose">
+        <h2>How the loops are found</h2>
+        <p>Every street, sidewalk and path in and around Coppell comes from OpenStreetMap. Each stretch gets a cost per metre: <b>1</b> on trails and park paths, <b>2</b> on sidewalks and quiet residential streets, and <b>4 to 14</b> on streets with traffic, depending on the road. Crossing a road adds the cost of 80 extra metres.</p>
+        <p>From starting points every 350 m across the city, the script heads out on the cheapest route to a turnaround point and comes back on the cheapest route that shares no street with the way out. That gives a loop with no repeated stretch. Loops within 10% of 1, 2 or 3 miles are kept, ranked by average cost per metre, and near-duplicates are dropped.</p>
+        <p>A loop has no fixed start: you can join it at the point nearest to you, and the start marker shows where. The GPX file starts there too, ready for a watch or Strava.</p>
+        <ul class="method">
+          <li><b>Map data quality.</b> OpenStreetMap doesn't map every sidewalk; where a sidewalk is missing, the loop may follow the street it runs along. Check busy crossings before you go.</li>
+          <li><b>Private paths are skipped</b> (OpenStreetMap <code>access=private</code> or <code>foot=no</code>), and so are driveways and parking-lot aisles.</li>
+        </ul>
+        <p><a href="https://github.com/hamonk/curiosity-lab/tree/main/stories/coppell-running-loops">Code and data on GitHub</a> · Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p>
+      </div>
+    </section>
+  </main>
+  <footer><div class="wrap"><a href="../">← All stories</a></div></footer>
+</body>
+</html>

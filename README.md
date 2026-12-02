@@ -7,6 +7,7 @@ Small explorations with public data. Each question becomes a **story**: one fold
 | Story | Question |
 | --- | --- |
 | [road-deaths](stories/road-deaths/) ([interactive](https://hamonk.github.io/curiosity-lab/road-deaths/)) | How does Texas compare with France on road deaths, per person and per km driven? And with other countries? |
+| [coppell-running-loops](stories/coppell-running-loops/) ([map](https://hamonk.github.io/curiosity-lab/coppell-running-loops/)) | Where can I run 1, 2 or 3-mile loops in Coppell, TX, away from cars? |
 
 ## Setup
 
@@ -53,6 +54,7 @@ Shared code lives in [`src/lab/`](src/lab/) and is importable from any story as 
 | `lab.census` | [US Census population estimates](https://www.census.gov/programs-surveys/popest.html) | Per-capita rates for US states |
 | `lab.oecd` | [OECD / ITF data explorer](https://data-explorer.oecd.org/) | Transport, safety, economy indicators for OECD+ countries |
 | `lab.fhwa` | [FHWA Highway Statistics](https://www.fhwa.dot.gov/policyinformation/statistics.cfm) | Vehicle-km driven by US state |
+| `lab.osm` | [OpenStreetMap](https://www.openstreetmap.org/) via Overpass and Nominatim | Streets, paths, places and boundaries |
 | `lab.fars` | [NHTSA FARS](https://www.nhtsa.gov/research-data/fatality-analysis-reporting-system-fars) | US road deaths by state |
 | `lab.style` | — | Shared chart look and source line |
 
