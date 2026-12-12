@@ -100,8 +100,8 @@ TRIALS = [
         "headline": (
             "Total hours unchanged; workers shifted from casual wage labor to own enterprises"
         ),
-        "source": "Banerjee, Niehaus, Suri et al. (2023), NBER WP 31900",
-        "url": "https://www.nber.org/papers/w31900",
+        "source": "Banerjee, Faye, Krueger, Niehaus & Suri (2023), Kenya UBI Study",
+        "url": "https://www.givedirectly.org/2023-ubi-results/",
     },
     {
         "id": "alaska",

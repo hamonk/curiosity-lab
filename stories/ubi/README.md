@@ -36,7 +36,7 @@ uv run stories/ubi/story.py
 - **OECD Public Social Spending (SOCX):** [OECD Data Explorer](https://data-explorer.oecd.org/) (`OECD.ELS.SPD`, `DSD_SOCX_AGG@DF_SOCX_AGG`)
 - **OECD Total Tax Revenue (% GDP):** [OECD Revenue Statistics](https://data-explorer.oecd.org/) (`OECD.CTP.TPS`, `DSD_REV_COMP_OECD@DF_RSOECD`)
 - **GDP, population, age structure, and income quintiles:** [World Bank Open Data](https://data.worldbank.org/indicator) (`NY.GDP.MKTP.CD`, `NY.GDP.PCAP.PP.CD`, `SP.POP.TOTL`, `SP.POP.0014.TO.ZS`, `SI.DST.FRST.20`–`SI.DST.05TH.20`)
-- **UBI & cash-transfer trials:** Vivalt et al. (2024, NBER WP 32719), Kangas et al. (2020, Kela), West & Castro (2023, *JUH*), Banerjee et al. (2023, NBER WP 31900), Jones & Marinescu (2022, *AEJ: Economic Policy*), Salehi-Isfahani & Mostafavi-Dehzooei (2018, *JDE*), Akee et al. (2010, *AEJ: Applied Economics*), Forget (2011, *Canadian Public Policy*), Robins (1985, *JHR*)
+- **UBI & cash-transfer trials:** Vivalt et al. (2024, NBER WP 32719), Kangas et al. (2020, Kela), West & Castro (2023, *JUH*), Banerjee, Faye, Krueger, Niehaus & Suri (2023, Kenya UBI Study), Jones & Marinescu (2022, *AEJ: Economic Policy*), Salehi-Isfahani & Mostafavi-Dehzooei (2018, *JDE*), Akee et al. (2010, *AEJ: Applied Economics*), Forget (2011, *Canadian Public Policy*), Robins (1985, *JHR*)
 
 ## Caveats
 
