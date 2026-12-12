@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Universal Basic Income: what does the real data show? · Curiosity Lab</title>
+  <meta name="description" content="An empirical analysis of Universal Basic Income using 44 years of Alaska Permanent Fund Dividends, 9 major trials, OECD social budgets, and World Bank income quintiles.">
+  <meta property="og:image" content="charts/fiscal-oecd.png">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%23d1495b'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/lab.css">
+  <style>
+    .trial-card {
+      margin-top: 18px;
+      padding: 18px 20px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 16px 24px;
+    }
+    @media (max-width: 720px) { .trial-card { grid-template-columns: 1fr; } }
+    .trial-card h3 { font-size: 21px; margin-bottom: 6px; }
+    .trial-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .pill {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      color: var(--muted);
+    }
+    .pill.pos { color: var(--teal); border-color: rgba(0, 121, 140, .35); }
+    .pill.neg { color: var(--red); border-color: rgba(209, 73, 91, .35); }
+    .trial-kv { font-size: 14px; color: var(--muted); line-height: 1.55; }
+    .trial-kv b { color: var(--ink); }
+    .trial-row { cursor: pointer; outline: none; }
+    .trial-row:hover .bar-label, .trial-row:focus .bar-label, .trial-row.selected .bar-label { font-weight: 700; fill: var(--ink); }
+    .trial-row.selected .bar-bg { fill: rgba(209, 73, 91, .08); }
+    .fiscal-row { cursor: pointer; outline: none; }
+    .fiscal-row:hover .bar-label, .fiscal-row:focus .bar-label { font-weight: 700; }
+    .fiscal-row.selected .bar-label { font-weight: 700; fill: var(--red); }
+    .fiscal-row.selected .row-bg { fill: rgba(209, 73, 91, .08); }
+    .legend-inline { display: flex; flex-wrap: wrap; gap: 10px 20px; font-size: 13px; color: var(--muted); margin: 4px 0 12px; }
+    .legend-inline span { display: inline-flex; align-items: center; gap: 7px; }
+    .legend-inline i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+    .legend-inline i.dot { border-radius: 50%; }
+    .slider-val { font: 700 20px var(--serif); color: var(--red); min-width: 5.5ch; }
+    #fiscal-cards { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+    #fiscal-cards .stat .value { font-size: 38px; }
+  </style>
+  <script type="module" src="page.js"></script>
+</head>
+<body>
+  <nav class="topbar"><a class="brand" href="../">Curiosity Lab</a><span class="crumb">Universal Basic Income</span></nav>
+  <main class="wrap">
+    <header class="hero">
+      <p class="kicker">Public economics · 1970–2025</p>
+      <h1>Universal Basic Income: what does the <em>real data</em> show?</h1>
+      <p class="dek">UBI is usually argued in abstractions. Put 44 years of Alaska dividends, 9 major trials, and 38 OECD national budgets side by side, and both sides of the debate run into hard numbers.</p>
+      <div class="stats">
+        <div class="stat teal"><div class="value" id="stat-emp">–</div><div class="label">median employment change across 9 major UBI &amp; cash-transfer studies</div></div>
+        <div class="stat"><div class="value" id="stat-alaska">–</div><div class="label">monthly real average of Alaska's universal dividend (1982–2025, in 2025 $)</div></div>
+        <div class="stat red"><div class="value" id="stat-us-cost">–</div><div class="label">of US GDP for a $1,000/mo UBI to everyone 15+ (vs. 1.2% on non-pension cash aid)</div></div>
+      </div>
+    </header>
+
+    <section class="chapter">
+      <div class="prose">
+        <h2>1. Do people stop working?</h2>
+        <p class="lede">Across 9 landmark evaluations — from randomized trials in the US, Finland, and Kenya to universal programs in Alaska and Iran — aggregate employment barely budges.</p>
+        <p>The largest modern US trial (<span class="t-red">OpenResearch</span>, $1,000/month for 3 years) found a modest 2.0 percentage-point dip in overall employment and 1.3 fewer hours worked per week, while <span class="t-teal">Finland</span> (+6 days/yr, roughly +1.7 pp) and <span class="t-teal">Stockton</span> (+7.0 pp in full-time work) saw gains. Only the 1970s SIME/DIME Negative Income Tax — which taxed away 50–70% of extra earnings — produced a sizable drop in hours. Because each study tracks a slightly different labor outcome, each bar is labeled with its exact metric; click any study to inspect its design and wellbeing findings.</p>
+      </div>
+      <div class="panel">
+        <div class="controls">
+          <div class="segmented" id="trial-filter" role="group" aria-label="Filter studies">
+            <button data-filter="all" aria-pressed="true">All 9 studies</button>
+            <button data-filter="rct" aria-pressed="false">Randomized trials</button>
+            <button data-filter="universal" aria-pressed="false">Universal programs</button>
+          </div>
+        </div>
+        <div id="trials-chart"></div>
+        <div class="trial-card" id="trial-card"></div>
+      </div>
+    </section>
+
+    <section class="chapter">
+      <div class="prose">
+        <h2>2. The world's only lifelong UBI</h2>
+        <p class="lede">Since 1982, Alaska has paid every eligible resident an unconditional annual cash dividend funded by oil revenues — <span id="ak-total"></span> disbursed over 44 years.</p>
+        <p>Economists found <span class="t-teal">zero reduction in aggregate employment</span> (and a 1.8 pp rise in part-time work). Yet adjusting for inflation reveals its limit: the dividend averaged <span id="ak-avg"></span> in 2025 dollars, swinging wildly with oil markets and legislative budgets — from a peak of <span id="ak-peak"></span> in 2000 down to $1,000 in 2025. It is a meaningful cushion, not a living wage.</p>
+      </div>
+      <div class="panel">
+        <div class="controls">
+          <div class="segmented" id="alaska-unit" role="group" aria-label="Display unit">
+            <button data-unit="annual" aria-pressed="true">Annual ($/year)</button>
+            <button data-unit="monthly" aria-pressed="false">Monthly ($/month)</button>
+          </div>
+        </div>
+        <p class="callout" id="alaska-callout"></p>
+        <div id="alaska-chart"></div>
+      </div>
+    </section>
+
+    <section class="chapter">
+      <div class="prose">
+        <h2>3. The fiscal wall across 38 countries</h2>
+        <p class="lede">If work doesn't collapse, why hasn't any rich country adopted a full UBI? Because the arithmetic is unforgiving.</p>
+        <p>A common pitch is to "replace existing welfare with UBI." OECD social expenditure data shows why that rarely closes the gap: most public cash transfers are <span class="highlight-text">old-age pensions</span>. Non-pension cash aid is only <span class="t-teal">1.2% of GDP in the United States</span> and <span class="t-teal">5.3% in France</span>. Use the controls below to test different UBI levels across all 38 OECD countries.</p>
+      </div>
+      <div class="panel">
+        <div class="controls">
+          <label>Country <select id="country-picker" aria-label="Country"></select></label>
+          <div class="segmented" id="ubi-mode" role="group" aria-label="UBI benchmark mode">
+            <button data-mode="pct" aria-pressed="true">% of GDP per capita</button>
+            <button data-mode="usd" aria-pressed="false">Fixed $/month (USD)</button>
+          </div>
+          <label id="slider-wrap">
+            <span id="slider-label">UBI level</span>
+            <input type="range" id="ubi-slider" min="5" max="35" step="1" value="20" aria-label="UBI level">
+            <span class="slider-val" id="slider-value">20%</span>
+          </label>
+          <div class="segmented" id="coverage-mode" role="group" aria-label="Who receives UBI">
+            <button data-cov="adults" aria-pressed="true">Age 15+</button>
+            <button data-cov="mixed" aria-pressed="false">15+ full, kids half</button>
+            <button data-cov="all" aria-pressed="false">Everyone</button>
+          </div>
+        </div>
+        <p class="callout" id="fiscal-callout"></p>
+        <div class="compare" id="fiscal-cards">
+          <div class="stat red"><div class="value" id="f-cost-gdp">–</div><div class="label">gross UBI cost as % of GDP (<span data-country></span>)</div></div>
+          <div class="stat"><div class="value" id="f-cost-usd">–</div><div class="label">gross annual cost (<span id="f-per-adult"></span> per adult/mo)</div></div>
+          <div class="stat teal"><div class="value" id="f-vs-welfare">–</div><div class="label">times current non-pension cash transfers (<span id="f-nonpen"></span>% GDP)</div></div>
+          <div class="stat"><div class="value" id="f-tax-after">–</div><div class="label">total tax-to-GDP if fully tax-funded (from <span id="f-tax-now"></span>%)</div></div>
+        </div>
+        <div class="legend-inline">
+          <span><i style="background:#c8bfb0"></i>Existing public pensions (% GDP)</span>
+          <span><i style="background:#00798c"></i>Existing non-pension cash transfers (% GDP)</span>
+          <span><i class="dot" style="background:#d1495b"></i>Selected UBI gross cost (% GDP)</span>
+        </div>
+        <div id="fiscal-chart"></div>
+      </div>
+    </section>
+
+    <section class="chapter">
+      <div class="prose">
+        <h2>4. Gross cost vs. net redistribution</h2>
+        <p class="lede">Gross cost overstates how much money actually changes hands — because taxpayers receive the same check they help fund.</p>
+        <p>Using World Bank income quintile shares, if a UBI is financed by a flat tax on all income, each 20% slice of the population receives 20% of the payout and pays its share of national income. In the <span class="t-red">United States</span>, the bottom 60% come out net ahead and only <span id="us-net-pct"></span> of the gross budget actually shifts from net payers to net winners. More equal countries like <span class="t-teal">France</span> or Finland redistribute a smaller share of the gross pool.</p>
+      </div>
+      <div class="panel">
+        <div class="controls">
+          <label>Compare <strong id="q-primary-name" class="t-red">United States</strong> with <select id="compare-picker" aria-label="Comparison country"></select></label>
+        </div>
+        <p class="callout" id="quintile-callout"></p>
+        <div id="quintile-chart"></div>
+      </div>
+    </section>
+
+    <section class="chapter method">
+      <div class="prose">
+        <h2>Sources and caveats</h2>
+        <table>
+          <tr><th>Source</th><th>Used for</th></tr>
+          <tr><td><a href="https://pfd.alaska.gov/Division-Info/summary-of-dividend-applications-payments">Alaska Dept. of Revenue (PFD Division)</a></td><td>Official annual Permanent Fund Dividend amounts, paid counts, and disbursements (1982–2025)</td></tr>
+          <tr><td><a href="https://fred.stlouisfed.org/series/CPIAUCSL">FRED / BLS (CPIAUCSL)</a></td><td>Annual average US CPI-U to convert Alaska dividends into constant 2025 dollars</td></tr>
+          <tr><td><a href="https://data-explorer.oecd.org/">OECD Social Expenditure Database (SOCX)</a></td><td>Public social spending (% of GDP): total, cash benefits, old-age &amp; survivors pensions, and in-kind services</td></tr>
+          <tr><td><a href="https://data-explorer.oecd.org/">OECD Revenue Statistics</a></td><td>General government total tax revenue as % of GDP across 38 OECD countries</td></tr>
+          <tr><td><a href="https://data.worldbank.org/indicator">World Bank Open Data</a></td><td>GDP (NY.GDP.MKTP.CD), GDP per capita PPP (NY.GDP.PCAP.PP.CD), population &amp; age 0–14 share (SP.POP.TOTL, SP.POP.0014.TO.ZS), and income quintile shares (SI.DST.FRST.20–SI.DST.05TH.20)</td></tr>
+          <tr><td>Peer-reviewed &amp; official UBI studies</td><td>Vivalt et al. (2024, OpenResearch), Kangas et al. (2020, Finland), West &amp; Castro (2023, Stockton), Banerjee et al. (2023, Kenya), Jones &amp; Marinescu (2022, Alaska), Salehi-Isfahani &amp; Mostafavi-Dehzooei (2018, Iran), Akee et al. (2010, Cherokee), Forget (2011, Mincome), Robins (1985, SIME/DIME)</td></tr>
+        </table>
+        <ul>
+          <li><b>Age 15+ vs. 18+.</b> World Bank reports standard population shares under age 15 (`SP.POP.0014.TO.ZS`). Using age 15+ slightly overstates the 18+ adult population by ~3–4 percentage points; the "Everyone" and "15+ full, kids half" toggles let you inspect sensitivity.</li>
+          <li><b>Trial comparability.</b> The 9 studies span different eras, transfer sizes, durations, and target groups (e.g. Finland enrolled unemployed adults; OpenResearch enrolled low-income US adults; SIME/DIME was a Negative Income Tax with a 50–70% phase-out rate). Temporary trials also cannot measure long-run macro effects on wages, prices, or tax distortions.</li>
+          <li><b>Flat-tax quintile math.</b> Chapter 4 models a proportional income tax covering 100% of gross UBI cost without replacing existing benefits. Progressive taxation would shift more of the net burden onto Q5; replacing existing targeted transfers could leave some Q1 households worse off if their prior benefits exceeded the UBI.</li>
+        </ul>
+        <p><a href="https://github.com/hamonk/curiosity-lab/tree/main/stories/ubi">Code and data on GitHub</a></p>
+      </div>
+    </section>
+  </main>
+  <footer><div class="wrap"><a href="../">← All stories</a></div></footer>
+</body>
+</html>
