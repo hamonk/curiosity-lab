@@ -287,7 +287,9 @@ $("us-net-pct").textContent = `${usa.net_redistribution_pct.toFixed(1)}%`;
 function drawQuintiles(width) {
   const container = $("quintile-chart");
   container.replaceChildren();
-  const c1 = byIso[selectedIso]?.quintiles ? byIso[selectedIso] : usa;
+  const picked = byIso[selectedIso];
+  const missingQuintiles = !picked?.quintiles;
+  const c1 = missingQuintiles ? usa : picked;
   const c2 = byIso[compareIso]?.quintiles ? byIso[compareIso] : fra;
   $("q-primary-name").textContent = c1.name;
 
@@ -297,7 +299,10 @@ function drawQuintiles(width) {
   const winners2 = net2.filter((v) => v > 0).length * 20;
   const gross1 = ubiGrossUsd(c1);
   const netUsd1 = gross1 * (c1.net_redistribution_pct / 100);
-  $("quintile-callout").innerHTML = `Under a flat-tax-funded UBI in <b>${c1.name}</b>, the bottom <b>${winners1}%</b> are net winners and only <b>${c1.net_redistribution_pct.toFixed(1)}%</b> of gross spending (<b>${fmtBillions(netUsd1)}/yr</b> of ${fmtBillions(gross1)}) actually shifts from net payers to net winners — vs. <b>${c2.net_redistribution_pct.toFixed(1)}%</b> in <b>${c2.name}</b> (bottom ${winners2}% net ahead).`;
+  const missingNote = missingQuintiles
+    ? `<em>World Bank does not report income quintile shares for ${picked.name}; showing ${c1.name} instead.</em> `
+    : "";
+  $("quintile-callout").innerHTML = `${missingNote}Under a flat-tax-funded UBI in <b>${c1.name}</b>, the bottom <b>${winners1}%</b> are net winners and only <b>${c1.net_redistribution_pct.toFixed(1)}%</b> of gross spending (<b>${fmtBillions(netUsd1)}/yr</b> of ${fmtBillions(gross1)}) actually shifts from net payers to net winners — vs. <b>${c2.net_redistribution_pct.toFixed(1)}%</b> in <b>${c2.name}</b> (bottom ${winners2}% net ahead).`;
 
   const labels = ["Bottom 20% (Q1)", "2nd 20% (Q2)", "Middle 20% (Q3)", "4th 20% (Q4)", "Top 20% (Q5)"];
   const shortLabels = ["Q1 (Bottom)", "Q2", "Q3 (Middle)", "Q4", "Q5 (Top)"];
