@@ -62,11 +62,12 @@ function drawTrials(width) {
   renderTrialCard(items.find((t) => t.id === selectedTrialId));
 
   const narrow = width < 540;
+  const compact = width < 760;
   const rowH = 32;
-  const m = { top: 28, right: narrow ? 48 : 118, bottom: 26, left: narrow ? 136 : 186 };
+  const m = { top: 28, right: narrow ? 48 : compact ? 68 : 138, bottom: 26, left: narrow ? 136 : 186 };
   const h = m.top + items.length * rowH + m.bottom;
   const svg = svgEl("svg", { viewBox: `0 0 ${width} ${h}`, class: "chart-svg" }, container);
-  const xs = linear([-7.5, 9.5], [m.left, width - m.right]);
+  const xs = linear([-6, 8.5], [m.left, width - m.right]);
   const zeroX = xs(0);
 
   const grid = svgEl("g", { class: "grid" }, svg);
@@ -89,11 +90,14 @@ function drawTrials(width) {
     const fillCol = t.employment_pp < -0.5 ? colors.red : t.employment_pp > 0.5 ? colors.teal : colors.muted;
     svgEl("rect", { x: t.employment_pp === 0 ? zeroX - 2 : x1, y: y + 6, width: t.employment_pp === 0 ? 4 : w, height: rowH - 12, rx: 3, fill: fillCol }, g);
     svgEl("text", { x: m.left - 10, y: y + rowH / 2, dy: "0.32em", "text-anchor": "end", class: "bar-label" }, g, t.name);
-    const valLabel = narrow ? (t.employment_pp === 0 ? "0.0" : `${t.employment_pp > 0 ? "+" : ""}${t.employment_pp.toFixed(1)}`) : t.short_label;
-    const tx = t.employment_pp >= 0 ? xs(t.employment_pp) + 7 : xs(t.employment_pp) - 7;
+    const valLabel = compact
+      ? (t.employment_pp === 0 ? "0.0" : `${t.employment_pp > 0 ? "+" : ""}${t.employment_pp.toFixed(1)}`)
+      : t.short_label;
+    // Place negative-bar labels to the right of zero so they never collide with study names on the left.
+    const tx = t.employment_pp >= 0 ? xs(t.employment_pp) + 7 : zeroX + 7;
     svgEl("text", {
       x: tx, y: y + rowH / 2, dy: "0.32em",
-      "text-anchor": t.employment_pp >= 0 ? "start" : "end",
+      "text-anchor": "start",
       fill: fillCol, "font-weight": 700, "font-size": 11.5,
     }, g, valLabel);
 
