@@ -35,6 +35,8 @@ TRIALS = [
         "participants": 3000,
         "treated": 1000,
         "employment_pp": -2.0,
+        "outcome_metric": "Overall employment (pp)",
+        "short_label": "-2.0 pp (overall emp.)",
         "hours_pct": -3.9,
         "wellbeing": (
             "Early drop in stress & food insecurity; faded by year 2–3; no clinical health change"
@@ -56,6 +58,8 @@ TRIALS = [
         "participants": 7000,
         "treated": 2000,
         "employment_pp": 1.7,
+        "outcome_metric": "Days worked/yr (+6 days ≈ +1.7 pp)",
+        "short_label": "+1.7 pp eq. (+6 days/yr)",
         "hours_pct": 1.6,
         "wellbeing": "Life satisfaction +0.55 (0–10); high mental stress fell from 25% to 17%",
         "headline": (
@@ -75,6 +79,8 @@ TRIALS = [
         "participants": 325,
         "treated": 125,
         "employment_pp": 7.0,
+        "outcome_metric": "Full-time employment (pp)",
+        "short_label": "+7.0 pp (full-time emp.)",
         "hours_pct": None,
         "wellbeing": (
             "Psychological distress (K10) improved significantly (d = -0.35); "
@@ -96,6 +102,8 @@ TRIALS = [
         "treated": 4966,
         "employment_pp": 0.0,
         "hours_pct": 0.0,
+        "outcome_metric": "Total hours worked",
+        "short_label": "0.0 (total hours)",
         "wellbeing": "Strong gains in food security, mental health & non-farm business revenue",
         "headline": (
             "Total hours unchanged; workers shifted from casual wage labor to own enterprises"
@@ -115,6 +123,8 @@ TRIALS = [
         "treated": 650000,
         "employment_pp": 0.0,
         "hours_pct": 0.0,
+        "outcome_metric": "Aggregate employment-to-pop (pp)",
+        "short_label": "0.0 pp (overall emp.)",
         "wellbeing": "Poverty reduced ~20% in rural Native households; broad public support",
         "headline": "Zero drop in aggregate employment; part-time employment rose +1.8 pp (+17%)",
         "source": "Jones & Marinescu (2022), AEJ: Economic Policy",
@@ -132,6 +142,8 @@ TRIALS = [
         "treated": 70000000,
         "employment_pp": 0.0,
         "hours_pct": 0.5,
+        "outcome_metric": "Overall labor supply",
+        "short_label": "0.0 (labor supply)",
         "wellbeing": (
             "Replaced fuel subsidies (~28% of median household income at launch); "
             "cut extreme poverty"
@@ -154,6 +166,8 @@ TRIALS = [
         "treated": 16000,
         "employment_pp": 0.0,
         "hours_pct": 0.0,
+        "outcome_metric": "Parental employment (pp)",
+        "short_label": "0.0 pp (parental emp.)",
         "wellbeing": "Poorest children gained +1 yr of schooling; youth arrests fell 22%",
         "headline": (
             "No drop in parental employment; lasting gains in children's education & mental health"
@@ -173,6 +187,8 @@ TRIALS = [
         "treated": 1000,
         "employment_pp": -1.0,
         "hours_pct": -1.0,
+        "outcome_metric": "Primary-earner hours (%)",
+        "short_label": "-1.0% (primary hours)",
         "wellbeing": (
             "Hospitalizations fell 8.5% (mental health & accidents); high-school completion rose"
         ),
@@ -194,6 +210,8 @@ TRIALS = [
         "treated": 2800,
         "employment_pp": -4.5,
         "hours_pct": -5.0,
+        "outcome_metric": "Husbands' labor hours (%)",
+        "short_label": "-4.5% (husbands' hours)",
         "wellbeing": (
             "Negative Income Tax with 50–70% phase-out rate; youth shifted time into education"
         ),
@@ -449,11 +467,18 @@ def plot_trials() -> None:
         v = row["employment_pp"]
         offset = 0.25 if v >= 0 else -0.25
         ha = "left" if v >= 0 else "right"
-        label = f"{v:+.1f} pp" if v != 0 else "0.0 pp (no change)"
-        ax.text(v + offset, y, label, va="center", ha=ha, fontsize=9, fontweight="bold")
-    ax.set_xlim(-7.2, 9.8)
-    ax.set_title("Employment effect across 9 major UBI & guaranteed-income studies")
-    ax.set_xlabel("Measured employment effect (percentage points, treated vs. control)")
+        ax.text(
+            v + offset,
+            y,
+            row["short_label"],
+            va="center",
+            ha=ha,
+            fontsize=8.5,
+            fontweight="bold",
+        )
+    ax.set_xlim(-9.2, 11.8)
+    ax.set_title("Work & employment effects across 9 major UBI studies")
+    ax.set_xlabel("Reported labor effect (percentage points or % hours, by study outcome)")
     ax.grid(axis="y", visible=False)
     style.save(
         fig,

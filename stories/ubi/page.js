@@ -35,7 +35,6 @@ function filteredTrials() {
 
 function renderTrialCard(t) {
   const empClass = t.employment_pp < -0.5 ? "neg" : t.employment_pp > 0.5 ? "pos" : "";
-  const empText = t.employment_pp === 0 ? "0.0 pp (no change)" : `${t.employment_pp > 0 ? "+" : ""}${t.employment_pp.toFixed(1)} pp`;
   $("trial-card").innerHTML = `
     <div>
       <h3>${t.name}</h3>
@@ -43,9 +42,10 @@ function renderTrialCard(t) {
         <span class="pill">${t.years}</span>
         <span class="pill">${t.type}</span>
         <span class="pill">~${fmtMoney(t.monthly_usd)}/mo</span>
-        <span class="pill ${empClass}">Employment: ${empText}</span>
+        <span class="pill ${empClass}">${t.short_label}</span>
       </div>
-      <div class="trial-kv"><b>Work &amp; income:</b> ${t.headline}.</div>
+      <div class="trial-kv"><b>Outcome metric:</b> ${t.outcome_metric}.</div>
+      <div class="trial-kv" style="margin-top:4px"><b>Work &amp; income:</b> ${t.headline}.</div>
     </div>
     <div class="trial-kv">
       <div><b>Wellbeing &amp; health:</b> ${t.wellbeing}.</div>
@@ -63,10 +63,10 @@ function drawTrials(width) {
 
   const narrow = width < 540;
   const rowH = 32;
-  const m = { top: 28, right: narrow ? 42 : 70, bottom: 26, left: narrow ? 136 : 186 };
+  const m = { top: 28, right: narrow ? 48 : 118, bottom: 26, left: narrow ? 136 : 186 };
   const h = m.top + items.length * rowH + m.bottom;
   const svg = svgEl("svg", { viewBox: `0 0 ${width} ${h}`, class: "chart-svg" }, container);
-  const xs = linear([-6, 8.5], [m.left, width - m.right]);
+  const xs = linear([-7.5, 9.5], [m.left, width - m.right]);
   const zeroX = xs(0);
 
   const grid = svgEl("g", { class: "grid" }, svg);
@@ -78,7 +78,7 @@ function drawTrials(width) {
     }, grid);
     svgEl("text", { x: xs(t), y: m.top - 10, "text-anchor": "middle" }, grid, `${t > 0 ? "+" : ""}${t}`);
   }
-  svgEl("text", { x: width - m.right, y: h - 4, "text-anchor": "end", class: "unit" }, svg, "Employment effect (percentage points)");
+  svgEl("text", { x: width - m.right, y: h - 4, "text-anchor": "end", class: "unit" }, svg, "Reported labor effect (pp or % hours, by study metric)");
 
   items.forEach((t, i) => {
     const y = m.top + i * rowH;
@@ -89,12 +89,12 @@ function drawTrials(width) {
     const fillCol = t.employment_pp < -0.5 ? colors.red : t.employment_pp > 0.5 ? colors.teal : colors.muted;
     svgEl("rect", { x: t.employment_pp === 0 ? zeroX - 2 : x1, y: y + 6, width: t.employment_pp === 0 ? 4 : w, height: rowH - 12, rx: 3, fill: fillCol }, g);
     svgEl("text", { x: m.left - 10, y: y + rowH / 2, dy: "0.32em", "text-anchor": "end", class: "bar-label" }, g, t.name);
-    const valLabel = t.employment_pp === 0 ? "0.0 pp" : `${t.employment_pp > 0 ? "+" : ""}${t.employment_pp.toFixed(1)} pp`;
+    const valLabel = narrow ? (t.employment_pp === 0 ? "0.0" : `${t.employment_pp > 0 ? "+" : ""}${t.employment_pp.toFixed(1)}`) : t.short_label;
     const tx = t.employment_pp >= 0 ? xs(t.employment_pp) + 7 : xs(t.employment_pp) - 7;
     svgEl("text", {
       x: tx, y: y + rowH / 2, dy: "0.32em",
       "text-anchor": t.employment_pp >= 0 ? "start" : "end",
-      fill: fillCol, "font-weight": 700, "font-size": 12,
+      fill: fillCol, "font-weight": 700, "font-size": 11.5,
     }, g, valLabel);
 
     const pick = () => {
@@ -107,7 +107,8 @@ function drawTrials(width) {
     g.addEventListener("pointermove", (e) => tooltip.show(
       `<div class="tip-title">${t.name} (${t.years})</div>
        <div class="tip-row">Transfer<b>~${fmtMoney(t.monthly_usd)}/mo</b></div>
-       <div class="tip-row">Employment<b>${valLabel}</b></div>
+       <div class="tip-row">Metric<b>${t.outcome_metric}</b></div>
+       <div class="tip-row">Effect<b>${t.short_label}</b></div>
        <div class="tip-row">Participants<b>${fmt.int(t.participants)}</b></div>`, e));
     g.addEventListener("pointerleave", () => tooltip.hide());
   });
