@@ -297,12 +297,14 @@ function drawQuintiles(width) {
   const net2 = c2.quintiles.map((q) => 20 - q);
   const winners1 = net1.filter((v) => v > 0).length * 20;
   const winners2 = net2.filter((v) => v > 0).length * 20;
-  const gross1 = ubiGrossUsd(c1);
-  const netUsd1 = gross1 * (c1.net_redistribution_pct / 100);
+  // Equal 20% payout shares apply exactly to a universal per-person UBI across all residents.
+  const monthly1 = ubiMonthlyPerAdult(c1);
+  const universalGross1 = c1.population * monthly1 * 12;
+  const netUsd1 = universalGross1 * (c1.net_redistribution_pct / 100);
   const missingNote = missingQuintiles
     ? `<em>World Bank does not report income quintile shares for ${picked.name}; showing ${c1.name} instead.</em> `
     : "";
-  $("quintile-callout").innerHTML = `${missingNote}Under a flat-tax-funded UBI in <b>${c1.name}</b>, the bottom <b>${winners1}%</b> are net winners and only <b>${c1.net_redistribution_pct.toFixed(1)}%</b> of gross spending (<b>${fmtBillions(netUsd1)}/yr</b> of ${fmtBillions(gross1)}) actually shifts from net payers to net winners — vs. <b>${c2.net_redistribution_pct.toFixed(1)}%</b> in <b>${c2.name}</b> (bottom ${winners2}% net ahead).`;
+  $("quintile-callout").innerHTML = `${missingNote}For a universal per-person UBI of <b>${fmtMoney(monthly1)}/mo</b> funded by a flat income tax in <b>${c1.name}</b> (so each 20% population slice receives exactly 20% of the pool), the bottom <b>${winners1}%</b> are net winners and only <b>${c1.net_redistribution_pct.toFixed(1)}%</b> of gross spending (<b>${fmtBillions(netUsd1)}/yr</b> of ${fmtBillions(universalGross1)}) shifts from net payers to net winners — vs. <b>${c2.net_redistribution_pct.toFixed(1)}%</b> in <b>${c2.name}</b> (bottom ${winners2}% net ahead).`;
 
   const labels = ["Bottom 20% (Q1)", "2nd 20% (Q2)", "Middle 20% (Q3)", "4th 20% (Q4)", "Top 20% (Q5)"];
   const shortLabels = ["Q1 (Bottom)", "Q2", "Q3 (Middle)", "Q4", "Q5 (Top)"];
