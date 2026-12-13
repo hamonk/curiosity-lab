@@ -113,10 +113,12 @@ TRIALS = [
         "region": "Europe",
         "years": "2017–2019",
         "type": "RCT",
-        "design": "Unconditional",
+        "design": "Obligation waiver",
         "monthly_usd": 1120,
-        "income_share_pct": 45.0,
-        "income_basis": "~€1,000/mo social assistance floor (~45% of median income)",
+        "income_share_pct": None,
+        "income_basis": (
+            "Waived work obligations on existing ~€1,000/mo social assistance (no new cash added)"
+        ),
         "duration_months": 20,
         "participants": 4500,
         "treated": 1500,
@@ -622,6 +624,7 @@ def plot_trials() -> None:
 
 def plot_size_vs_work() -> None:
     df = pd.DataFrame(TRIALS)
+    df = df[df["income_share_pct"].notna()].copy()
     fig, ax = plt.subplots(figsize=(9.6, 5.6))
     ax.axvspan(0, 10, color="#e8e2d7", alpha=0.55, zorder=0)
     ax.text(
@@ -703,7 +706,7 @@ def plot_size_vs_work() -> None:
     style.save(
         fig,
         CHARTS_DIR / "trials-size-vs-work.png",
-        "12 peer-reviewed & official UBI evaluations (Europe, North America, Global South)",
+        "11 UBI evaluations with cash transfers (Netherlands omitted: waived obligations on existing aid)",
     )
 
 

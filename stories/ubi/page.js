@@ -36,7 +36,10 @@ function filteredTrials() {
 
 function renderTrialCard(t) {
   const empClass = t.employment_pp < -0.5 ? "neg" : t.employment_pp > 0.5 ? "pos" : "";
-  const designClass = t.design === "Unconditional" ? "pos" : "neg";
+  const designClass = t.design === "Unconditional" ? "pos" : t.design.includes("phase-out") ? "neg" : "";
+  const sizePill = t.income_share_pct !== null
+    ? `~${fmtMoney(t.monthly_usd)}/mo (${t.income_share_pct}% income)`
+    : `~${fmtMoney(t.monthly_usd)}/mo existing aid`;
   $("trial-card").innerHTML = `
     <div>
       <h3>${t.name}</h3>
@@ -44,7 +47,7 @@ function renderTrialCard(t) {
         <span class="pill">${t.years}</span>
         <span class="pill">${t.type}</span>
         <span class="pill ${designClass}">${t.design}</span>
-        <span class="pill">~${fmtMoney(t.monthly_usd)}/mo (${t.income_share_pct}% income)</span>
+        <span class="pill">${sizePill}</span>
         <span class="pill ${empClass}">${t.short_label}</span>
       </div>
       <div class="trial-kv"><b>Transfer size:</b> ${t.income_basis}.</div>
@@ -115,7 +118,7 @@ function drawTrials(width) {
     g.addEventListener("pointermove", (e) => tooltip.show(
       `<div class="tip-title">${t.name} (${t.years})</div>
        <div class="tip-row">Design<b>${t.design}</b></div>
-       <div class="tip-row">Transfer<b>~${fmtMoney(t.monthly_usd)}/mo (~${t.income_share_pct}% income)</b></div>
+       <div class="tip-row">Transfer<b>${t.income_share_pct !== null ? `~${fmtMoney(t.monthly_usd)}/mo (~${t.income_share_pct}% income)` : `~${fmtMoney(t.monthly_usd)}/mo (existing aid)`}</b></div>
        <div class="tip-row">Metric<b>${t.outcome_metric}</b></div>
        <div class="tip-row">Effect<b>${t.short_label}</b></div>`, e));
     g.addEventListener("pointerleave", () => tooltip.hide());
@@ -164,6 +167,7 @@ const sizeOffsets = {
 
 function filteredSizeTrials() {
   return data.trials.filter((t) => {
+    if (t.income_share_pct === null) return false;
     if (sizeFilter === "substantial") return t.income_share_pct >= 20;
     if (sizeFilter === "europe") return t.region === "Europe";
     return true;
