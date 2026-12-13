@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Universal Basic Income: what does the real data show? · Curiosity Lab</title>
-  <meta name="description" content="An empirical analysis of Universal Basic Income using 44 years of Alaska Permanent Fund Dividends, 9 major trials, OECD social budgets, and World Bank income quintiles.">
+  <meta name="description" content="An empirical analysis of Universal Basic Income using 12 major trials across Europe, North America, and the Global South, 44 years of Alaska dividends, OECD social budgets, and World Bank income quintiles.">
   <meta property="og:image" content="charts/fiscal-oecd.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%23d1495b'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -42,6 +42,8 @@
     .trial-row { cursor: pointer; outline: none; }
     .trial-row:hover .bar-label, .trial-row:focus .bar-label, .trial-row.selected .bar-label { font-weight: 700; fill: var(--ink); }
     .trial-row.selected .bar-bg { fill: rgba(209, 73, 91, .08); }
+    .size-dot { cursor: pointer; outline: none; }
+    .size-dot:hover circle, .size-dot:focus circle { stroke: var(--ink); stroke-width: 2.2; }
     .fiscal-row { cursor: pointer; outline: none; }
     .fiscal-row:hover .bar-label, .fiscal-row:focus .bar-label { font-weight: 700; }
     .fiscal-row.selected .bar-label { font-weight: 700; fill: var(--red); }
@@ -62,10 +64,10 @@
     <header class="hero">
       <p class="kicker">Public economics · 1970–2025</p>
       <h1>Universal Basic Income: what does the <em>real data</em> show?</h1>
-      <p class="dek">UBI is usually argued in abstractions. Put 44 years of Alaska dividends, 9 major trials, and 38 OECD national budgets side by side, and both sides of the debate run into hard numbers.</p>
+      <p class="dek">UBI is usually argued in abstractions. Put 12 major trials across Europe, North America, and the Global South alongside 44 years of Alaska dividends and 38 OECD national budgets, and both sides of the debate run into hard numbers.</p>
       <div class="stats">
-        <div class="stat teal"><div class="value" id="stat-emp">–</div><div class="label">median employment change across 9 major UBI &amp; cash-transfer studies</div></div>
-        <div class="stat"><div class="value" id="stat-alaska">–</div><div class="label">monthly real average of Alaska's universal dividend (1982–2025, in 2025 $)</div></div>
+        <div class="stat teal"><div class="value" id="stat-emp">–</div><div class="label">median labor-effect change across 12 major UBI &amp; cash-transfer studies</div></div>
+        <div class="stat"><div class="value" id="stat-alaska">–</div><div class="label">monthly real average of Alaska's dividend (~3–4% of household income — a small caveat, not a living wage)</div></div>
         <div class="stat red"><div class="value" id="stat-us-cost">–</div><div class="label">of US GDP for a $1,000/mo UBI to everyone 15+ (vs. 1.2% on non-pension cash aid)</div></div>
       </div>
     </header>
@@ -73,13 +75,14 @@
     <section class="chapter">
       <div class="prose">
         <h2>1. Do people stop working?</h2>
-        <p class="lede">Across 9 landmark evaluations — from randomized trials in the US, Finland, and Kenya to universal programs in Alaska and Iran — aggregate employment barely budges.</p>
-        <p>The largest modern US trial (<span class="t-red">OpenResearch</span>, $1,000/month for 3 years) found a modest 2.0 percentage-point dip in overall employment and 1.3 fewer hours worked per week, while <span class="t-teal">Finland</span> (+6 days/yr, roughly +1.7 pp) and <span class="t-teal">Stockton</span> (+7.0 pp in full-time work) saw gains. Only the 1970s SIME/DIME Negative Income Tax — which taxed away 50–70% of extra earnings — produced a sizable drop in hours. Because each study tracks a slightly different labor outcome, each bar is labeled with its exact metric; click any study to inspect its design and wellbeing findings.</p>
+        <p class="lede">Across 12 landmark evaluations — including four major European trials in Germany, Finland, the Netherlands, and Barcelona — unconditional cash rarely causes people to quit work.</p>
+        <p>In Europe, <span class="t-teal">Germany's Pilotprojekt Grundeinkommen</span> (€1,200/month unconditional for 3 years) and the <span class="t-teal">Netherlands 6-city trust experiments</span> found no significant drop in employment or job-finding, while <span class="t-teal">Finland</span> saw +6 extra work days/year (~+1.7 pp). In the US, <span class="t-red">OpenResearch</span> ($1,000/month for 3 years) found a modest -2.0 pp dip in employment. The two large drops — <span class="t-red">Barcelona B-MINCOME</span> (-13.0 pp) and 1970s <span class="t-red">US SIME/DIME</span> (-4.5% husbands' hours) — both came from <em>means-tested</em> designs that phased out benefits as earnings rose. Each bar is labeled with its exact metric; click any study to inspect its design and wellbeing findings.</p>
       </div>
       <div class="panel">
         <div class="controls">
           <div class="segmented" id="trial-filter" role="group" aria-label="Filter studies">
-            <button data-filter="all" aria-pressed="true">All 9 studies</button>
+            <button data-filter="all" aria-pressed="true">All 12 studies</button>
+            <button data-filter="europe" aria-pressed="false">Europe (4)</button>
             <button data-filter="rct" aria-pressed="false">Randomized trials</button>
             <button data-filter="universal" aria-pressed="false">Universal programs</button>
           </div>
@@ -91,9 +94,32 @@
 
     <section class="chapter">
       <div class="prose">
-        <h2>2. The world's only lifelong UBI</h2>
-        <p class="lede">Since 1982, Alaska has paid every eligible resident an unconditional annual cash dividend funded by oil revenues — <span id="ak-total"></span> disbursed over 44 years.</p>
-        <p>Economists found <span class="t-teal">zero reduction in aggregate employment</span> (and a 1.8 pp rise in part-time work). Yet adjusting for inflation reveals its limit: the dividend averaged <span id="ak-avg"></span> in 2025 dollars, swinging wildly with oil markets and legislative budgets — from a peak of <span id="ak-peak"></span> in 2000 down to $1,000 in 2025. It is a meaningful cushion, not a living wage.</p>
+        <h2>2. Does payout size matter — or does phase-out design?</h2>
+        <p class="lede">A natural objection to small dividends like Alaska's is that the check simply isn't large enough to test a real UBI. Plotting transfer size against work effects directly tests that claim.</p>
+        <p>Once you line up all 12 studies by <b>transfer size as a share of recipients' baseline or local median income</b>, Alaska (~3.5%) sits alone in the shaded small-dividend zone on the left. Yet across <b>substantial unconditional transfers</b> — 20% to 65% of income in Kenya, Stockton, Iran, Finland, OpenResearch, the Netherlands, and Germany's €1,200/mo trial — labor effects stay tightly clustered around zero. Large work reductions show up only in <span class="t-red">means-tested / phase-out</span> programs (Barcelona B-MINCOME and SIME/DIME), where earning more reduced the check.</p>
+      </div>
+      <div class="panel">
+        <div class="controls">
+          <div class="segmented" id="size-filter" role="group" aria-label="Filter transfer-size chart">
+            <button data-size="all" aria-pressed="true">All 12 studies</button>
+            <button data-size="substantial" aria-pressed="false">Substantial only (≥20% income)</button>
+            <button data-size="europe" aria-pressed="false">Europe only</button>
+          </div>
+        </div>
+        <div class="legend-inline">
+          <span><i class="dot" style="background:#00798c"></i>Unconditional transfer</span>
+          <span><i class="dot" style="background:#d1495b"></i>Means-tested / phase-out (benefit reduced as earnings rise)</span>
+        </div>
+        <p class="callout" id="size-callout"></p>
+        <div id="size-work-chart"></div>
+      </div>
+    </section>
+
+    <section class="chapter">
+      <div class="prose">
+        <h2>3. Caveat: why Alaska's lifelong dividend isn't a full UBI test</h2>
+        <p class="lede">Since 1982, Alaska has paid every eligible resident an unconditional annual oil dividend — <span id="ak-total"></span> disbursed over 44 years — making it the only lifelong universal transfer in a rich economy, yet too small to settle the UBI debate on its own.</p>
+        <p>Economists found <span class="t-teal">zero reduction in aggregate employment</span> (and a 1.8 pp rise in part-time work). Adjusting for inflation shows why that evidence is limited: the dividend averaged <span id="ak-avg"></span> in 2025 dollars — roughly 3–4% of median Alaskan household income — and swung wildly with oil revenues and legislative budgets, from <span id="ak-peak"></span> in 2000 down to $1,000 in 2025. It proves long-run universal cash is administratively durable, not how households react to a living-wage income floor.</p>
       </div>
       <div class="panel">
         <div class="controls">
@@ -109,7 +135,7 @@
 
     <section class="chapter">
       <div class="prose">
-        <h2>3. The fiscal wall across 38 countries</h2>
+        <h2>4. The fiscal wall across 38 countries</h2>
         <p class="lede">If work doesn't collapse, why hasn't any rich country adopted a full UBI? Because the arithmetic is unforgiving.</p>
         <p>A common pitch is to "replace existing welfare with UBI." OECD social expenditure data shows why that rarely closes the gap: most public cash transfers are <span class="highlight-text">old-age pensions</span>. Non-pension cash aid is only <span class="t-teal">1.2% of GDP in the United States</span> and <span class="t-teal">5.3% in France</span>. Use the controls below to test different UBI levels across all 38 OECD countries.</p>
       </div>
@@ -149,7 +175,7 @@
 
     <section class="chapter">
       <div class="prose">
-        <h2>4. Gross cost vs. net redistribution</h2>
+        <h2>5. Gross cost vs. net redistribution</h2>
         <p class="lede">Gross cost overstates how much money actually changes hands — because taxpayers receive the same check they help fund.</p>
         <p>Using World Bank income quintile shares, if a UBI is financed by a flat tax on all income, each 20% slice of the population receives 20% of the payout and pays its share of national income. In the <span class="t-red">United States</span>, the bottom 60% come out net ahead and only <span id="us-net-pct"></span> of the gross budget actually shifts from net payers to net winners. More equal countries like <span class="t-teal">France</span> or Finland redistribute a smaller share of the gross pool.</p>
       </div>
@@ -172,12 +198,12 @@
           <tr><td><a href="https://data-explorer.oecd.org/">OECD Social Expenditure Database (SOCX)</a></td><td>Public social spending (% of GDP): total, cash benefits, old-age &amp; survivors pensions, and in-kind services</td></tr>
           <tr><td><a href="https://data-explorer.oecd.org/">OECD Revenue Statistics</a></td><td>General government total tax revenue as % of GDP across 38 OECD countries</td></tr>
           <tr><td><a href="https://data.worldbank.org/indicator">World Bank Open Data</a></td><td>GDP (NY.GDP.MKTP.CD), GDP per capita PPP (NY.GDP.PCAP.PP.CD), population &amp; age 0–14 share (SP.POP.TOTL, SP.POP.0014.TO.ZS), and income quintile shares (SI.DST.FRST.20–SI.DST.05TH.20)</td></tr>
-          <tr><td>Peer-reviewed &amp; official UBI studies</td><td>Vivalt et al. (2024, OpenResearch), Kangas et al. (2020, Finland), West &amp; Castro (2023, Stockton), Banerjee et al. (2023, Kenya), Jones &amp; Marinescu (2022, Alaska), Salehi-Isfahani &amp; Mostafavi-Dehzooei (2018, Iran), Akee et al. (2010, Cherokee), Forget (2011, Mincome), Robins (1985, SIME/DIME)</td></tr>
+          <tr><td>Peer-reviewed &amp; official UBI studies</td><td>Bohmann et al. (2025, Germany DIW Berlin DP 2123), Vivalt et al. (2024, OpenResearch), Kangas et al. (2020, Finland Kela), CPB (2020, Netherlands 6-City Trust Experiments), Todeschini &amp; Sabes-Figuera (2019, Barcelona B-MINCOME / Ivàlua), West &amp; Castro (2023, Stockton), Banerjee et al. (2023, Kenya), Jones &amp; Marinescu (2022, Alaska), Salehi-Isfahani &amp; Mostafavi-Dehzooei (2018, Iran), Akee et al. (2010, Cherokee), Forget (2011, Mincome), Robins (1985, SIME/DIME)</td></tr>
         </table>
         <ul>
           <li><b>Age 15+ vs. 18+.</b> World Bank reports standard population shares under age 15 (`SP.POP.0014.TO.ZS`). Using age 15+ slightly overstates the 18+ adult population by ~3–4 percentage points; the "Everyone" and "15+ full, kids half" toggles let you inspect sensitivity.</li>
-          <li><b>Trial comparability.</b> The 9 studies span different eras, transfer sizes, durations, and target groups (e.g. Finland enrolled unemployed adults; OpenResearch enrolled low-income US adults; SIME/DIME was a Negative Income Tax with a 50–70% phase-out rate). Temporary trials also cannot measure long-run macro effects on wages, prices, or tax distortions.</li>
-          <li><b>Flat-tax quintile math.</b> Chapter 4 models a proportional income tax covering 100% of gross UBI cost without replacing existing benefits. Progressive taxation would shift more of the net burden onto Q5; replacing existing targeted transfers could leave some Q1 households worse off if their prior benefits exceeded the UBI.</li>
+          <li><b>Trial comparability &amp; other European pilots.</b> The 12 studies span different eras, transfer sizes, durations, and designs (e.g. Germany paid €1,200/mo to single adults 21–40; Finland enrolled unemployed adults; Barcelona B-MINCOME and SIME/DIME were means-tested with high phase-out rates). Targeted European pilots such as Ireland's Basic Income for the Arts (€325/wk, where recipients shifted &gt;3 hrs/wk from non-arts work into creative work) and Wales's Care Leavers pilot (£1,600/mo gross) are omitted from the aggregate labor chart because their primary outcomes measure sectoral shifts or youth transitions rather than overall labor supply.</li>
+          <li><b>Flat-tax quintile math.</b> Chapter 5 models a proportional income tax covering 100% of gross UBI cost without replacing existing benefits. Progressive taxation would shift more of the net burden onto Q5; replacing existing targeted transfers could leave some Q1 households worse off if their prior benefits exceeded the UBI.</li>
         </ul>
         <p><a href="https://github.com/hamonk/curiosity-lab/tree/main/stories/ubi">Code and data on GitHub</a></p>
       </div>

@@ -21,11 +21,12 @@ countUp($("stat-us-cost"), us1kPct, (v) => `${v.toFixed(1)}%`);
 
 // --- Chapter 1: Real UBI trials (diverging horizontal bar chart + inspector card) ---
 let trialFilter = "all";
-let selectedTrialId = "openresearch";
+let selectedTrialId = "germany";
 
 function filteredTrials() {
   return data.trials
     .filter((t) => {
+      if (trialFilter === "europe") return t.region === "Europe";
       if (trialFilter === "rct") return t.type.includes("RCT");
       if (trialFilter === "universal") return t.type === "Universal";
       return true;
@@ -35,16 +36,19 @@ function filteredTrials() {
 
 function renderTrialCard(t) {
   const empClass = t.employment_pp < -0.5 ? "neg" : t.employment_pp > 0.5 ? "pos" : "";
+  const designClass = t.design === "Unconditional" ? "pos" : "neg";
   $("trial-card").innerHTML = `
     <div>
       <h3>${t.name}</h3>
       <div class="trial-meta">
         <span class="pill">${t.years}</span>
         <span class="pill">${t.type}</span>
-        <span class="pill">~${fmtMoney(t.monthly_usd)}/mo</span>
+        <span class="pill ${designClass}">${t.design}</span>
+        <span class="pill">~${fmtMoney(t.monthly_usd)}/mo (${t.income_share_pct}% income)</span>
         <span class="pill ${empClass}">${t.short_label}</span>
       </div>
-      <div class="trial-kv"><b>Outcome metric:</b> ${t.outcome_metric}.</div>
+      <div class="trial-kv"><b>Transfer size:</b> ${t.income_basis}.</div>
+      <div class="trial-kv" style="margin-top:4px"><b>Outcome metric:</b> ${t.outcome_metric}.</div>
       <div class="trial-kv" style="margin-top:4px"><b>Work &amp; income:</b> ${t.headline}.</div>
     </div>
     <div class="trial-kv">
@@ -63,15 +67,15 @@ function drawTrials(width) {
 
   const narrow = width < 540;
   const compact = width < 760;
-  const rowH = 32;
-  const m = { top: 28, right: narrow ? 48 : compact ? 68 : 138, bottom: 26, left: narrow ? 136 : 186 };
+  const rowH = 31;
+  const m = { top: 28, right: narrow ? 48 : compact ? 68 : 142, bottom: 26, left: narrow ? 148 : 206 };
   const h = m.top + items.length * rowH + m.bottom;
   const svg = svgEl("svg", { viewBox: `0 0 ${width} ${h}`, class: "chart-svg" }, container);
-  const xs = linear([-6, 8.5], [m.left, width - m.right]);
+  const xs = linear([-14, 9.5], [m.left, width - m.right]);
   const zeroX = xs(0);
 
   const grid = svgEl("g", { class: "grid" }, svg);
-  for (const t of [-6, -4, -2, 0, 2, 4, 6, 8]) {
+  for (const t of [-12, -8, -4, 0, 4, 8]) {
     svgEl("line", {
       x1: xs(t), x2: xs(t), y1: m.top - 4, y2: h - m.bottom,
       stroke: t === 0 ? colors.ink : undefined,
@@ -110,10 +114,10 @@ function drawTrials(width) {
     g.addEventListener("keydown", (e) => e.key === "Enter" && pick());
     g.addEventListener("pointermove", (e) => tooltip.show(
       `<div class="tip-title">${t.name} (${t.years})</div>
-       <div class="tip-row">Transfer<b>~${fmtMoney(t.monthly_usd)}/mo</b></div>
+       <div class="tip-row">Design<b>${t.design}</b></div>
+       <div class="tip-row">Transfer<b>~${fmtMoney(t.monthly_usd)}/mo (~${t.income_share_pct}% income)</b></div>
        <div class="tip-row">Metric<b>${t.outcome_metric}</b></div>
-       <div class="tip-row">Effect<b>${t.short_label}</b></div>
-       <div class="tip-row">Participants<b>${fmt.int(t.participants)}</b></div>`, e));
+       <div class="tip-row">Effect<b>${t.short_label}</b></div>`, e));
     g.addEventListener("pointerleave", () => tooltip.hide());
   });
 }
@@ -124,6 +128,142 @@ $("trial-filter").querySelectorAll("button").forEach((btn) => {
     trialFilter = btn.dataset.filter;
     $("trial-filter").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b === btn));
     redrawTrials();
+  });
+});
+
+// --- Chapter 2: Transfer Size vs. Labor Effect (interactive scatter plot) ---
+let sizeFilter = "all";
+const sizeShortNames = {
+  alaska: "Alaska (3.5%)",
+  cherokee: "Cherokee",
+  kenya: "Kenya",
+  stockton: "Stockton",
+  iran: "Iran",
+  finland: "Finland",
+  openresearch: "OpenResearch",
+  netherlands: "Netherlands",
+  germany: "Germany (€1,200/mo)",
+  mincome: "Mincome",
+  barcelona: "Barcelona B-MINCOME",
+  simedime: "US SIME/DIME",
+};
+const sizeOffsets = {
+  alaska: [-8, -14, "start"],
+  cherokee: [0, 18, "middle"],
+  kenya: [8, -11, "start"],
+  stockton: [10, 4, "start"],
+  iran: [4, 18, "start"],
+  finland: [10, -4, "start"],
+  openresearch: [-10, 14, "end"],
+  netherlands: [10, -10, "start"],
+  germany: [10, -6, "start"],
+  mincome: [10, 13, "start"],
+  barcelona: [10, 4, "start"],
+  simedime: [-10, 4, "end"],
+};
+
+function filteredSizeTrials() {
+  return data.trials.filter((t) => {
+    if (sizeFilter === "substantial") return t.income_share_pct >= 20;
+    if (sizeFilter === "europe") return t.region === "Europe";
+    return true;
+  });
+}
+
+function drawSizeVsWork(width) {
+  const container = $("size-work-chart");
+  container.replaceChildren();
+  const items = filteredSizeTrials();
+  const uncond = items.filter((t) => t.design === "Unconditional");
+  const phased = items.filter((t) => t.design !== "Unconditional");
+  const med = (arr) => {
+    if (!arr.length) return null;
+    const s = arr.map((t) => t.employment_pp).sort((a, b) => a - b);
+    return s[Math.floor(s.length / 2)];
+  };
+  const mU = med(uncond);
+  const mP = med(phased);
+  const scopeLabel = sizeFilter === "substantial"
+    ? "Across substantial transfers (≥20% of income)"
+    : sizeFilter === "europe"
+      ? "Across the 4 European trials"
+      : "Across all 12 studies";
+  $("size-callout").innerHTML = `${scopeLabel}: median effect is <b>${mU > 0 ? "+" : ""}${mU.toFixed(1)}</b> for <b>${uncond.length} unconditional</b> programs vs. <b>${mP !== null ? `${mP.toFixed(1)}` : "–"}</b> for <b>${phased.length} means-tested / phase-out</b> programs. Hover any point for details.`;
+
+  const narrow = width < 560;
+  const h = narrow ? 330 : 390;
+  const m = { top: 24, right: narrow ? 20 : 30, bottom: 44, left: 48 };
+  const svg = svgEl("svg", { viewBox: `0 0 ${width} ${h}`, class: "chart-svg" }, container);
+
+  const xMin = sizeFilter === "substantial" ? 15 : sizeFilter === "europe" ? 20 : 0;
+  const xMax = sizeFilter === "europe" ? 75 : 90;
+  const xs = linear([xMin, xMax], [m.left, width - m.right]);
+  const ys = linear([-15, 9], [h - m.bottom, m.top]);
+
+  if (xMin === 0) {
+    svgEl("rect", {
+      x: xs(0), y: m.top, width: xs(10) - xs(0), height: h - m.bottom - m.top,
+      fill: "#e8e2d7", opacity: 0.55,
+    }, svg);
+    if (!narrow) {
+      svgEl("text", {
+        x: xs(5), y: m.top + 16, "text-anchor": "middle",
+        fill: "#6e685f", "font-size": 10.5, "font-style": "italic",
+      }, svg, "Small dividend");
+      svgEl("text", {
+        x: xs(5), y: m.top + 29, "text-anchor": "middle",
+        fill: "#6e685f", "font-size": 10.5, "font-style": "italic",
+      }, svg, "(<10% income)");
+    }
+  }
+
+  const grid = svgEl("g", { class: "grid" }, svg);
+  for (const yt of [-15, -10, -5, 0, 5]) {
+    svgEl("line", {
+      x1: m.left, x2: width - m.right, y1: ys(yt), y2: ys(yt),
+      stroke: yt === 0 ? colors.ink : undefined,
+      "stroke-width": yt === 0 ? 1.4 : 1,
+    }, grid);
+    svgEl("text", { x: m.left - 8, y: ys(yt), dy: "0.32em", "text-anchor": "end" }, grid, `${yt > 0 ? "+" : ""}${yt}`);
+  }
+  const xTicks = sizeFilter === "europe" ? [20, 30, 40, 50, 60, 70] : [0, 20, 40, 60, 80].filter((t) => t >= xMin);
+  for (const xt of xTicks) {
+    svgEl("line", { x1: xs(xt), x2: xs(xt), y1: m.top, y2: h - m.bottom }, grid);
+    svgEl("text", { x: xs(xt), y: h - m.bottom + 16, "text-anchor": "middle" }, grid, `${xt}%`);
+  }
+  svgEl("text", { x: (m.left + width - m.right) / 2, y: h - 6, "text-anchor": "middle", class: "unit" }, svg, "Transfer size (% of recipients' baseline or local median income)");
+  svgEl("text", { x: m.left, y: 12, class: "unit" }, svg, "Reported labor effect (pp or % hours)");
+
+  for (const t of items) {
+    const cx = xs(t.income_share_pct);
+    const cy = ys(t.employment_pp);
+    const col = t.design === "Unconditional" ? colors.teal : colors.red;
+    const g = svgEl("g", { class: "size-dot", tabindex: 0 }, svg);
+    svgEl("circle", { cx, cy, r: narrow ? 6 : 7, fill: col, stroke: "#fff", "stroke-width": 1.6 }, g);
+    const [dx, dy, anchor] = sizeOffsets[t.id] || [8, -8, "start"];
+    const lbl = narrow ? sizeShortNames[t.id].replace(" (€1,200/mo)", "").replace(" (3.5%)", "").replace(" B-MINCOME", "") : sizeShortNames[t.id];
+    svgEl("text", {
+      x: cx + dx, y: cy + dy, "text-anchor": anchor,
+      fill: "#2b2824", "font-size": narrow ? 10 : 11.5,
+      "font-weight": t.region === "Europe" || t.id === "alaska" ? 700 : 500,
+    }, g, lbl);
+
+    g.addEventListener("pointermove", (e) => tooltip.show(
+      `<div class="tip-title">${t.name} (${t.years})</div>
+       <div class="tip-row">Design<b>${t.design}</b></div>
+       <div class="tip-row">Size<b>~${t.income_share_pct}% of income (~${fmtMoney(t.monthly_usd)}/mo)</b></div>
+       <div class="tip-row">Effect<b>${t.short_label}</b></div>
+       <div class="tip-row">Basis<b>${t.income_basis}</b></div>`, e));
+    g.addEventListener("pointerleave", () => tooltip.hide());
+  }
+}
+
+const redrawSize = responsive($("size-work-chart"), drawSizeVsWork);
+$("size-filter").querySelectorAll("button").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    sizeFilter = btn.dataset.size;
+    $("size-filter").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b === btn));
+    redrawSize();
   });
 });
 
