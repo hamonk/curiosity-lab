@@ -174,25 +174,27 @@ function filteredSizeTrials() {
   });
 }
 
+function sizeSummaryHtml(items) {
+  const uncond = items.filter((t) => t.design === "Unconditional");
+  const phased = items.filter((t) => t.design !== "Unconditional");
+  const scopeLabel = sizeFilter === "substantial"
+    ? "Substantial transfers (≥20% of income)"
+    : sizeFilter === "europe"
+      ? "European cash-transfer trials"
+      : "All 11 cash-transfer studies";
+  const uList = uncond.map((t) => `${sizeShortNames[t.id].replace(/ \(.*\)/, "")}: <b>${t.short_label}</b>`);
+  const pList = phased.map((t) => `${sizeShortNames[t.id].replace(/ \(.*\)/, "")}: <b>${t.short_label}</b>`);
+  const uText = uncond.length <= 3
+    ? uList.join(", ")
+    : `${uncond.length} studies ranging from <b>-2.0 pp</b> (OpenResearch) to <b>+7.0 pp</b> full-time (Stockton), with Germany at <b>-0.3 pp</b> (n.s.) and Kenya/Iran near zero`;
+  return `${scopeLabel} — <b>Unconditional:</b> ${uText}. <b>Means-tested / phase-out:</b> ${pList.join("; ")}. Hover, focus, or click any point for full details.`;
+}
+
 function drawSizeVsWork(width) {
   const container = $("size-work-chart");
   container.replaceChildren();
   const items = filteredSizeTrials();
-  const uncond = items.filter((t) => t.design === "Unconditional");
-  const phased = items.filter((t) => t.design !== "Unconditional");
-  const med = (arr) => {
-    if (!arr.length) return null;
-    const s = arr.map((t) => t.employment_pp).sort((a, b) => a - b);
-    return s[Math.floor(s.length / 2)];
-  };
-  const mU = med(uncond);
-  const mP = med(phased);
-  const scopeLabel = sizeFilter === "substantial"
-    ? "Across substantial transfers (≥20% of income)"
-    : sizeFilter === "europe"
-      ? "Across the 4 European trials"
-      : "Across all 12 studies";
-  $("size-callout").innerHTML = `${scopeLabel}: median effect is <b>${mU > 0 ? "+" : ""}${mU.toFixed(1)}</b> for <b>${uncond.length} unconditional</b> programs vs. <b>${mP !== null ? `${mP.toFixed(1)}` : "–"}</b> for <b>${phased.length} means-tested / phase-out</b> programs. Hover any point for details.`;
+  $("size-callout").innerHTML = sizeSummaryHtml(items);
 
   const narrow = width < 560;
   const h = narrow ? 330 : 390;
