@@ -244,7 +244,12 @@ function drawSizeVsWork(width) {
     const cx = xs(t.income_share_pct);
     const cy = ys(t.employment_pp);
     const col = t.design === "Unconditional" ? colors.teal : colors.red;
-    const g = svgEl("g", { class: "size-dot", tabindex: 0 }, svg);
+    const g = svgEl("g", {
+      class: "size-dot",
+      tabindex: 0,
+      role: "button",
+      "aria-label": `${t.name} (${t.years}): ${t.design}, ~${t.income_share_pct}% of income (~${fmtMoney(t.monthly_usd)}/mo), ${t.short_label}`,
+    }, svg);
     svgEl("circle", { cx, cy, r: narrow ? 6 : 7, fill: col, stroke: "#fff", "stroke-width": 1.6 }, g);
     const [dx, dy, anchor] = sizeOffsets[t.id] || [8, -8, "start"];
     const lbl = narrow ? sizeShortNames[t.id].replace(" (€1,200/mo)", "").replace(" (3.5%)", "").replace(" B-MINCOME", "") : sizeShortNames[t.id];
@@ -254,13 +259,33 @@ function drawSizeVsWork(width) {
       "font-weight": t.region === "Europe" || t.id === "alaska" ? 700 : 500,
     }, g, lbl);
 
-    g.addEventListener("pointermove", (e) => tooltip.show(
-      `<div class="tip-title">${t.name} (${t.years})</div>
+    const tipHtml = `<div class="tip-title">${t.name} (${t.years})</div>
        <div class="tip-row">Design<b>${t.design}</b></div>
        <div class="tip-row">Size<b>~${t.income_share_pct}% of income (~${fmtMoney(t.monthly_usd)}/mo)</b></div>
        <div class="tip-row">Effect<b>${t.short_label}</b></div>
-       <div class="tip-row">Basis<b>${t.income_basis}</b></div>`, e));
+       <div class="tip-row">Basis<b>${t.income_basis}</b></div>`;
+    const showDetail = () => {
+      $("size-callout").innerHTML = `<b>${t.name} (${t.years})</b> · ${t.design} · <b>~${t.income_share_pct}% of income</b> (${t.income_basis}) · Effect: <b>${t.short_label}</b>.`;
+    };
+    const showAtDot = () => {
+      const rect = g.querySelector("circle").getBoundingClientRect();
+      tooltip.show(tipHtml, { clientX: rect.left + rect.width / 2, clientY: rect.top });
+      showDetail();
+    };
+    g.addEventListener("pointermove", (e) => tooltip.show(tipHtml, e));
     g.addEventListener("pointerleave", () => tooltip.hide());
+    g.addEventListener("focus", showAtDot);
+    g.addEventListener("blur", () => tooltip.hide());
+    g.addEventListener("click", showDetail);
+    g.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        showAtDot();
+      } else if (e.key === "Escape") {
+        tooltip.hide();
+        $("size-callout").innerHTML = sizeSummaryHtml(items);
+      }
+    });
   }
 }
 

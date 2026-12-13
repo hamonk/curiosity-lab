@@ -708,7 +708,8 @@ def plot_size_vs_work() -> None:
     style.save(
         fig,
         CHARTS_DIR / "trials-size-vs-work.png",
-        "11 UBI evaluations with cash transfers (Netherlands omitted: waived obligations on existing aid)",
+        "11 cash-transfer UBI evaluations "
+        "(Netherlands omitted: waived obligations on existing aid)",
     )
 
 
