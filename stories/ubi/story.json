@@ -1,9 +1,9 @@
 {
   "title": "Universal Basic Income: what does the real data show?",
-  "question": "Across 9 major trials, 44 years of Alaska dividends, and 38 OECD budgets, what actually happens when governments hand out unconditional cash?",
+  "question": "Across 12 major trials (including Germany, Finland, the Netherlands & Barcelona), 44 years of Alaska dividends, and 38 OECD budgets, what actually happens when governments hand out unconditional cash?",
   "stat": {
     "value": "0.0 pp",
-    "label": "median employment drop across 9 UBI studies — yet $1,000/mo costs 11.1% of US GDP"
+    "label": "median labor effect across 12 UBI studies — yet $1,000/mo costs 11.1% of US GDP"
   },
   "image": "charts/fiscal-oecd.png"
 }

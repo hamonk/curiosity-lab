@@ -23,14 +23,50 @@ FRED_CPI_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=CPIAUCSL"
 # Peer-reviewed / official evaluations of major UBI & unconditional cash transfer programs.
 # employment_pp: percentage-point change in employment (or equivalent labor supply effect)
 # for primary / overall sample; positive = more work, negative = less work.
+# income_share_pct: approximate transfer size as % of recipients' baseline or local median income.
 TRIALS = [
+    {
+        "id": "germany",
+        "name": "Germany Pilotprojekt (DEU)",
+        "country": "Germany",
+        "region": "Europe",
+        "years": "2021–2024",
+        "type": "RCT",
+        "design": "Unconditional",
+        "monthly_usd": 1300,
+        "income_share_pct": 65.0,
+        "income_basis": "~65% of recipients' median net baseline (€1,100–€2,600/mo)",
+        "duration_months": 36,
+        "participants": 1687,
+        "treated": 107,
+        "employment_pp": -0.3,
+        "outcome_metric": "Overall employment (pp; n.s.)",
+        "short_label": "-0.3 pp (emp., n.s.)",
+        "hours_pct": -3.3,
+        "wellbeing": (
+            "Saved ~1/3 of payments (2× control); significant gains in mental health & "
+            "life satisfaction"
+        ),
+        "headline": (
+            "€1,200/mo unconditional for 3 yrs: -0.3 pp employment (SE 2.5) and -1.3 hrs/wk "
+            "(p=0.19); neither statistically significant"
+        ),
+        "source": (
+            "Bernhard, Bohmann, Fiedler, Kasy, Schupp & Schwerter (2025), DIW Berlin DP 2123"
+        ),
+        "url": "https://www.diw.de/documents/publikationen/73/diw_01.c.960424.de/dp2123.pdf",
+    },
     {
         "id": "openresearch",
         "name": "OpenResearch (US)",
         "country": "United States",
+        "region": "North America",
         "years": "2020–2023",
         "type": "RCT",
+        "design": "Unconditional",
         "monthly_usd": 1000,
+        "income_share_pct": 40.0,
+        "income_basis": "~40% of recipients' ~$29.9k/yr baseline household income",
         "duration_months": 36,
         "participants": 3000,
         "treated": 1000,
@@ -49,11 +85,15 @@ TRIALS = [
     },
     {
         "id": "finland",
-        "name": "Finland Basic Income",
+        "name": "Finland Basic Income (FIN)",
         "country": "Finland",
+        "region": "Europe",
         "years": "2017–2018",
         "type": "RCT",
+        "design": "Unconditional",
         "monthly_usd": 630,
+        "income_share_pct": 30.0,
+        "income_basis": "€560/mo (~30% of Finnish median net income)",
         "duration_months": 24,
         "participants": 7000,
         "treated": 2000,
@@ -69,12 +109,82 @@ TRIALS = [
         "url": "https://julkaisut.valtioneuvosto.fi/handle/10024/162219",
     },
     {
+        "id": "netherlands",
+        "name": "Netherlands 6-City Trust (NLD)",
+        "country": "Netherlands",
+        "region": "Europe",
+        "years": "2017–2019",
+        "type": "RCT",
+        "design": "Obligation waiver",
+        "monthly_usd": 1120,
+        "income_share_pct": None,
+        "income_basis": (
+            "Waived work obligations on existing ~€1,000/mo social assistance (no new cash added)"
+        ),
+        "duration_months": 20,
+        "participants": 4500,
+        "treated": 1500,
+        "employment_pp": 0.0,
+        "outcome_metric": "Job-finding rate (no sig. effect)",
+        "short_label": "0.0 pp (job-finding)",
+        "hours_pct": 0.0,
+        "wellbeing": (
+            "Lifting job-search obligations across 6 cities (Utrecht, Groningen, Tilburg, etc.) "
+            "raised permanent contracts for lower-educated claimants in Utrecht"
+        ),
+        "headline": (
+            "No statistically significant drop in job-finding rate across all 6 municipalities "
+            "when work obligations were removed"
+        ),
+        "source": "CPB Netherlands Bureau for Economic Policy Analysis (2020)",
+        "url": (
+            "https://www.cpb.nl/en/"
+            "evaluation-experiments-for-social-assistance-benefit-recipients-effects-on-the-job-finding-rate"
+        ),
+    },
+    {
+        "id": "barcelona",
+        "name": "Barcelona B-MINCOME (ESP)",
+        "country": "Spain",
+        "region": "Europe",
+        "years": "2017–2019",
+        "type": "NIT RCT",
+        "design": "Means-tested / phase-out",
+        "monthly_usd": 540,
+        "income_share_pct": 45.0,
+        "income_basis": "Avg €463/mo (up to €1,500/mo; ~45% of Besòs household income)",
+        "duration_months": 24,
+        "participants": 1524,
+        "treated": 1000,
+        "employment_pp": -13.0,
+        "outcome_metric": "Labor market participation (pp)",
+        "short_label": "-13.0 pp (labor partic.)",
+        "hours_pct": None,
+        "wellbeing": (
+            "Severe material deprivation fell -8 pp; sharp drops in food insecurity & arrears; "
+            "life satisfaction & sleep quality rose"
+        ),
+        "headline": (
+            "Labor participation fell -13.0 pp — benefits were recalculated quarterly against "
+            "household income (high effective phase-out)"
+        ),
+        "source": "Todeschini & Sabes-Figuera (2019), Ivàlua / Barcelona City Council",
+        "url": (
+            "https://ivalua.cat/sites/default/files/2021-02/"
+            "Informe%20Avaluaci%C3%B3%20Impacte%20BMincome_0.pdf"
+        ),
+    },
+    {
         "id": "stockton",
         "name": "Stockton SEED (US)",
         "country": "United States",
+        "region": "North America",
         "years": "2019–2021",
         "type": "RCT",
+        "design": "Unconditional",
         "monthly_usd": 500,
+        "income_share_pct": 25.0,
+        "income_basis": "$500/mo (~25% of baseline income in low-income tracts)",
         "duration_months": 24,
         "participants": 325,
         "treated": 125,
@@ -92,11 +202,15 @@ TRIALS = [
     },
     {
         "id": "kenya",
-        "name": "Kenya GiveDirectly",
+        "name": "Kenya GiveDirectly (KEN)",
         "country": "Kenya",
+        "region": "Global South",
         "years": "2017–2029",
         "type": "RCT",
+        "design": "Unconditional",
         "monthly_usd": 22.5,
+        "income_share_pct": 20.0,
+        "income_basis": "~$0.75/day (~15–25% of local adult income in rural Kenya)",
         "duration_months": 144,
         "participants": 23000,
         "treated": 4966,
@@ -115,9 +229,13 @@ TRIALS = [
         "id": "alaska",
         "name": "Alaska PFD (US)",
         "country": "United States",
+        "region": "North America",
         "years": "1982–present",
         "type": "Universal",
-        "monthly_usd": 135,
+        "design": "Unconditional",
+        "monthly_usd": 174,
+        "income_share_pct": 3.5,
+        "income_basis": "~$174/mo real avg (~3–4% of median Alaskan household income)",
         "duration_months": 528,
         "participants": 650000,
         "treated": 650000,
@@ -126,17 +244,24 @@ TRIALS = [
         "outcome_metric": "Aggregate employment-to-pop (pp)",
         "short_label": "0.0 pp (overall emp.)",
         "wellbeing": "Poverty reduced ~20% in rural Native households; broad public support",
-        "headline": "Zero drop in aggregate employment; part-time employment rose +1.8 pp (+17%)",
+        "headline": (
+            "Zero drop in aggregate employment (+1.8 pp part-time), but the payout is too small "
+            "to test a living-wage UBI"
+        ),
         "source": "Jones & Marinescu (2022), AEJ: Economic Policy",
         "url": "https://doi.org/10.1257/pol.20190299",
     },
     {
         "id": "iran",
-        "name": "Iran Cash Transfer",
+        "name": "Iran Cash Transfer (IRN)",
         "country": "Iran",
+        "region": "Global South",
         "years": "2011–2016",
         "type": "Universal",
+        "design": "Unconditional",
         "monthly_usd": 45,
+        "income_share_pct": 28.0,
+        "income_basis": "~28% of median household income at 2011 launch",
         "duration_months": 60,
         "participants": 70000000,
         "treated": 70000000,
@@ -158,9 +283,13 @@ TRIALS = [
         "id": "cherokee",
         "name": "Cherokee Dividend (US)",
         "country": "United States",
+        "region": "North America",
         "years": "1996–present",
         "type": "Universal",
+        "design": "Unconditional",
         "monthly_usd": 375,
+        "income_share_pct": 18.0,
+        "income_basis": "~$4k–$12k/yr per person (~18% of local median income; lifelong)",
         "duration_months": 360,
         "participants": 16000,
         "treated": 16000,
@@ -179,9 +308,13 @@ TRIALS = [
         "id": "mincome",
         "name": "Manitoba Mincome (CAN)",
         "country": "Canada",
+        "region": "North America",
         "years": "1974–1979",
         "type": "NIT / Saturation",
+        "design": "Means-tested / phase-out",
         "monthly_usd": 480,
+        "income_share_pct": 50.0,
+        "income_basis": "Income floor ~50% of local median with 35–75% phase-out",
         "duration_months": 48,
         "participants": 1300,
         "treated": 1000,
@@ -202,9 +335,13 @@ TRIALS = [
         "id": "simedime",
         "name": "US SIME/DIME (NIT)",
         "country": "United States",
+        "region": "North America",
         "years": "1970–1978",
         "type": "NIT RCT",
+        "design": "Means-tested / phase-out",
         "monthly_usd": 650,
+        "income_share_pct": 80.0,
+        "income_basis": "100–140% of US poverty line with 50–70% phase-out tax",
         "duration_months": 48,
         "participants": 4800,
         "treated": 2800,
@@ -456,7 +593,7 @@ def plot_alaska_pfd(alaska: pd.DataFrame) -> None:
 
 def plot_trials() -> None:
     df = pd.DataFrame(TRIALS).sort_values("employment_pp")
-    fig, ax = plt.subplots(figsize=(9.5, 5.4))
+    fig, ax = plt.subplots(figsize=(9.8, 6.2))
     bar_colors = [
         style.HIGHLIGHT if v < -0.5 else (style.ACCENT if v > 0.5 else "#8a847a")
         for v in df["employment_pp"]
@@ -465,25 +602,114 @@ def plot_trials() -> None:
     ax.axvline(0, color="#1f1d1a", linewidth=1.2)
     for y, (_, row) in enumerate(df.iterrows()):
         v = row["employment_pp"]
-        offset = 0.25 if v >= 0 else -0.25
-        ha = "left" if v >= 0 else "right"
+        tx = v + 0.35 if v >= 0 else 0.35
         ax.text(
-            v + offset,
+            tx,
             y,
             row["short_label"],
             va="center",
-            ha=ha,
-            fontsize=8.5,
+            ha="left",
+            fontsize=8.3,
             fontweight="bold",
+            color=style.HIGHLIGHT if v < -0.5 else (style.ACCENT if v > 0.5 else "#5c574f"),
         )
-    ax.set_xlim(-9.2, 11.8)
-    ax.set_title("Work & employment effects across 9 major UBI studies")
+    ax.set_xlim(-14.5, 13.5)
+    ax.set_title("Work & employment effects across 12 major UBI studies")
     ax.set_xlabel("Reported labor effect (percentage points or % hours, by study outcome)")
     ax.grid(axis="y", visible=False)
     style.save(
         fig,
         CHARTS_DIR / "trials-employment.png",
-        "Peer-reviewed & official evaluations (NBER, Kela, AEJ, JUH, JDE, CPP, JHR)",
+        "Peer-reviewed & official evaluations (DIW Berlin, Ivàlua, CPB, Kela, NBER, AEJ, JUH, JDE)",
+    )
+
+
+def plot_size_vs_work() -> None:
+    df = pd.DataFrame(TRIALS)
+    df = df[df["income_share_pct"].notna()].copy()
+    fig, ax = plt.subplots(figsize=(9.6, 5.6))
+    ax.axvspan(0, 10, color="#e8e2d7", alpha=0.55, zorder=0)
+    ax.text(
+        5.0,
+        7.8,
+        "Small dividend\n(<10% of income)",
+        ha="center",
+        va="top",
+        fontsize=8.2,
+        color="#6e685f",
+        style="italic",
+    )
+    ax.axhline(0, color="#1f1d1a", linewidth=1.1, zorder=1)
+
+    for design, color in [
+        ("Unconditional", style.ACCENT),
+        ("Means-tested / phase-out", style.HIGHLIGHT),
+    ]:
+        sub = df[df["design"] == design]
+        ax.scatter(
+            sub["income_share_pct"],
+            sub["employment_pp"],
+            s=95,
+            color=color,
+            edgecolors="white",
+            linewidths=1.2,
+            zorder=4,
+            label=design,
+        )
+
+    offsets = {
+        "alaska": (-1.5, 1.3, "left"),
+        "cherokee": (-0.6, -1.6, "center"),
+        "kenya": (1.2, 1.1, "left"),
+        "stockton": (1.6, 0.2, "left"),
+        "iran": (0.8, -1.6, "left"),
+        "finland": (1.6, 0.4, "left"),
+        "openresearch": (-1.6, -1.0, "right"),
+        "netherlands": (1.6, 0.9, "left"),
+        "germany": (1.6, 0.5, "left"),
+        "mincome": (1.6, -1.1, "left"),
+        "barcelona": (1.8, 0.2, "left"),
+        "simedime": (-1.8, 0.3, "right"),
+    }
+    short_names = {
+        "alaska": "Alaska (3.5%)",
+        "cherokee": "Cherokee",
+        "kenya": "Kenya",
+        "stockton": "Stockton",
+        "iran": "Iran",
+        "finland": "Finland",
+        "openresearch": "OpenResearch",
+        "netherlands": "Netherlands",
+        "germany": "Germany (€1,200/mo)",
+        "mincome": "Mincome",
+        "barcelona": "Barcelona B-MINCOME",
+        "simedime": "US SIME/DIME",
+    }
+    for _, row in df.iterrows():
+        dx, dy, ha = offsets[row["id"]]
+        ax.text(
+            row["income_share_pct"] + dx,
+            row["employment_pp"] + dy,
+            short_names[row["id"]],
+            fontsize=8.3,
+            ha=ha,
+            va="center",
+            color="#2b2824",
+            fontweight="bold" if row["region"] == "Europe" or row["id"] == "alaska" else "normal",
+            zorder=5,
+        )
+
+    ax.set_xlim(0, 90)
+    ax.set_ylim(-15.5, 9.2)
+    ax.set_title("Does a bigger payout make people quit work? Design matters more than size")
+    ax.set_xlabel("Transfer size (% of recipients' baseline or local median income)")
+    ax.set_ylabel("Reported labor effect (pp or % hours)")
+    ax.legend(frameon=False, loc="lower left")
+    style.save(
+        fig,
+        CHARTS_DIR / "trials-size-vs-work.png",
+        "11 cash-transfer UBI evaluations "
+        "(Netherlands omitted: waived obligations on existing aid)",
     )
 
 
@@ -671,6 +897,7 @@ def main() -> None:
     write_outputs(alaska, fiscal)
     plot_alaska_pfd(alaska)
     plot_trials()
+    plot_size_vs_work()
     plot_fiscal_comparison(fiscal)
     plot_quintiles(fiscal)
 
