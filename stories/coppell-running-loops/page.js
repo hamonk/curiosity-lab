@@ -341,9 +341,29 @@ function saveUrl() {
   history.replaceState(null, "", url);
 }
 
+function fitLoops(list) {
+  let minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
+  for (const l of list) {
+    for (const [lat, lon] of l.points) {
+      if (lat < minLat) minLat = lat;
+      if (lat > maxLat) maxLat = lat;
+      if (lon < minLon) minLon = lon;
+      if (lon > maxLon) maxLon = lon;
+    }
+  }
+  if (minLat <= maxLat && minLon <= maxLon) {
+    map.fitBounds([[minLat, minLon], [maxLat, maxLon]], { padding: [36, 36], maxZoom: 15 });
+  }
+}
+
 function onFilterChange() {
   shown = PAGE_SIZE;
   render();
+  if (currentList.length) {
+    const view = map.getBounds();
+    const anyVisible = currentList.some((l) => l.points.some((p) => view.contains(p)));
+    if (!anyVisible) fitLoops(currentList);
+  }
 }
 
 map.on("click", () => {
