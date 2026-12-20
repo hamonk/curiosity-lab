@@ -138,6 +138,108 @@ function refreshStates() {
   statesSummary();
 }
 
+// Causes chapter (FARS 2015–2023 + France ONISR 2023)
+const causes = data.causes;
+const causesByState = Object.fromEntries(causes.states.map((s) => [s.name, s]));
+const factorMap = Object.fromEntries(causes.factors.map((f) => [f.id, f]));
+const fmtPct = (v) => `${fmt.one(v)}%`;
+let factor = factorMap[params.get("factor")] ? params.get("factor") : "alcohol";
+
+const usCauses = causes.us;
+const txCauses = causesByState.Texas;
+$("causes-lede").textContent = `almost half of killed car occupants were not wearing a seatbelt (${fmtPct(usCauses.series.unbuckled[last])}, more than double France's ${fmtPct(causes.france.unbuckled)}), nearly a third of road deaths involve an alcohol-impaired driver (${fmtPct(usCauses.series.alcohol[last])}, and ${fmtPct(txCauses.series.alcohol[last])} in Texas), and ${fmtPct(usCauses.series.speeding[last])} involve speeding.`;
+$("causes-dist-us").textContent = fmtPct(usCauses.series.distraction[last]);
+$("causes-phone-us").textContent = fmtPct(usCauses.series.phone[last]);
+
+const causeToggle = $("cause-toggle");
+causeToggle.innerHTML = causes.factors
+  .map((f) => `<button data-factor="${f.id}" aria-pressed="${f.id === factor}">${f.label}</button>`)
+  .join("");
+
+const causeLineSeries = () => [
+  { label: selected, color: colors.red, values: causesByState[selected].series[factor], width: 3.5 },
+  { label: "United States", color: colors.muted, values: usCauses.series[factor], width: 2.5 },
+];
+const causeLine = lineChart($("cause-line"), {
+  x: years,
+  series: causeLineSeries(),
+  unit: factorMap[factor].unit,
+  format: fmtPct,
+});
+
+const causeRef = () => {
+  const v = causes.france[factor];
+  return v === null ? null : { label: "France", value: v };
+};
+const causeItems = () => {
+  const vals = causes.states.map((s) => s.series[factor][last]);
+  const hi = Math.max(...vals, 1);
+  return causes.states.map((s) => {
+    const value = s.series[factor][last];
+    return {
+      key: s.name,
+      label: s.name,
+      value,
+      count: s.counts[factor],
+      color: s.name === selected ? colors.red : mix(low, high, value / hi),
+    };
+  });
+};
+const causeTip = (d) => `<div class="tip-title">${d.label}, ${years[last]}</div>
+  <div class="tip-row">${factorMap[factor].label}<b>${fmtPct(d.value)}</b></div>
+  <div class="tip-row">Deaths<b>${fmt.int(d.count)}</b></div>`;
+const causeBars = rankBars($("cause-bars"), {
+  items: causeItems(),
+  reference: causeRef(),
+  selected,
+  format: fmtPct,
+  onSelect: select,
+  tip: causeTip,
+});
+
+function renderCauseCards() {
+  const s = causesByState[selected];
+  $("cause-cards").innerHTML = causes.factors
+    .map((f) => {
+      const sv = s.series[f.id][last];
+      const uv = usCauses.series[f.id][last];
+      const fv = causes.france[f.id];
+      const frText = fv === null ? "n/a" : fmtPct(fv);
+      return `<button type="button" class="stat red cause-card" data-factor="${f.id}" aria-pressed="${f.id === factor}">
+        <div class="value">${fmtPct(sv)}</div>
+        <div class="label">${f.label} in <b>${selected}</b> (${fmt.int(s.counts[f.id])} deaths, ${years[last]})</div>
+        <div class="sub"><span>US <b>${fmtPct(uv)}</b></span><span>France <b class="t-teal">${frText}</b></span></div>
+      </button>`;
+    })
+    .join("");
+  $("cause-cards").querySelectorAll("[data-factor]").forEach((b) =>
+    b.addEventListener("click", () => setFactor(b.dataset.factor))
+  );
+}
+
+function refreshCauses() {
+  const f = factorMap[factor];
+  const s = causesByState[selected];
+  const sv = s.series[factor][last];
+  const uv = usCauses.series[factor][last];
+  $("cause-callout").innerHTML = `In ${years[last]}, <b>${f.label.toLowerCase()}</b> showed up in <b>${fmtPct(sv)}</b> of ${selected}'s ${factor === "unbuckled" ? "killed car occupants with known belt use" : "road deaths"} (${fmt.int(s.counts[factor])} deaths), vs <b>${fmtPct(uv)}</b> for the US. ${f.france_note}.`;
+  causeToggle.querySelectorAll("[data-factor]").forEach((b) =>
+    b.setAttribute("aria-pressed", b.dataset.factor === factor)
+  );
+  renderCauseCards();
+  causeLine.update(causeLineSeries(), f.unit);
+  causeBars.update({ items: causeItems(), reference: causeRef(), selected });
+}
+
+function setFactor(next) {
+  factor = next;
+  refreshCauses();
+  saveUrl();
+}
+causeToggle.querySelectorAll("[data-factor]").forEach((b) =>
+  b.addEventListener("click", () => setFactor(b.dataset.factor))
+);
+
 // Countries (ITF official counts) with US states mixed in
 function countryItems() {
   const items = data.countries.filter((c) => c[metric]).map((c) => ({
@@ -172,6 +274,7 @@ function select(name) {
   picker.value = name;
   line.update(lineSeries());
   refreshStates();
+  refreshCauses();
   countryBars.update({ items: countryItems(), selected: `US-${name}` });
   callout();
   saveUrl();
@@ -193,10 +296,12 @@ function saveUrl() {
   const url = new URL(location.href);
   url.searchParams.set("state", selected);
   url.searchParams.set("metric", metric);
+  url.searchParams.set("factor", factor);
   history.replaceState(null, "", url);
 }
 
 setMetric(metric);
+refreshCauses();
 
 // World (WHO estimates)
 const who = data.who;

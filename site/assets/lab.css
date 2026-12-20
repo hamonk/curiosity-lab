@@ -171,6 +171,11 @@ footer { padding: 40px 0 60px; color: var(--muted); font-size: 14px; border-top:
 .segmented button:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
 .compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 28px 0 8px; }
 .compare .stat .value { font-size: 46px; }
+.cause-card { cursor: pointer; text-align: left; font: inherit; color: inherit; transition: border-color .15s, transform .15s; }
+.cause-card:hover { border-color: var(--ink); transform: translateY(-2px); }
+.cause-card[aria-pressed="true"] { border-color: var(--red); box-shadow: 0 0 0 1px var(--red), 0 12px 30px -18px rgba(60,40,10,.25); }
+.cause-card .sub { margin-top: 8px; font-size: 13px; color: var(--muted); display: flex; gap: 12px; flex-wrap: wrap; }
+.cause-card .sub b { color: var(--ink); }
 .bars-tall { max-width: 760px; }
 
 /* Map app (Leaflet) */
