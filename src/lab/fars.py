@@ -99,13 +99,13 @@ def causes_by_state(years: range | list[int]) -> pd.DataFrame:
         pv = per[
             (per["INJ_SEV"] == 4) & (per["PER_TYP"].isin([1, 2])) & (per["BODY_TYP"].between(1, 49))
         ]
-        unb_code = 7 if year <= 2016 else 20
+        unb_codes = {0, 7} if year <= 2016 else {20}
         known = pv[~pv["REST_USE"].isin([98, 99])]
         belt = (
             pd.DataFrame(
                 {
                     "STATE": known["STATE"],
-                    "unbuckled": (known["REST_USE"] == unb_code).astype(int),
+                    "unbuckled": known["REST_USE"].isin(unb_codes).astype(int),
                     "pv_known": 1,
                 }
             )

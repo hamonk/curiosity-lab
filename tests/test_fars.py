@@ -27,6 +27,7 @@ def test_causes_by_state_handles_pre_and_post_2020_schemas(tmp_path, monkeypatch
             "person.csv": (
                 "STATE,INJ_SEV,PER_TYP,BODY_TYP,REST_USE\n"
                 "48,4,1,4,7\n"
+                "48,4,2,4,0\n"  # pre-2017 Not Applicable, merged into code 20 from 2017
                 "48,4,2,4,3\n"
                 "48,4,1,80,7\n"  # motorcycle, excluded from passenger vehicles
                 "48,4,1,4,99\n"  # unknown belt use, excluded from pv_known
@@ -59,8 +60,8 @@ def test_causes_by_state_handles_pre_and_post_2020_schemas(tmp_path, monkeypatch
     assert tx16["speeding"] == 2
     assert tx16["distraction"] == 2
     assert tx16["phone"] == 2
-    assert tx16["unbuckled"] == 1
-    assert tx16["pv_known"] == 2
+    assert tx16["unbuckled"] == 2
+    assert tx16["pv_known"] == 3
 
     tx23 = df.loc[(2023, 48)]
     assert tx23["alcohol"] == 1.0
