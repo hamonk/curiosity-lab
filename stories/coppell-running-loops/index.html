@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Car-free running loops in Coppell · Curiosity Lab</title>
-  <meta name="description" content="1, 2 and 3-mile running loops in Coppell, TX, ranked by how much of the route stays away from cars.">
+  <title>Walk &amp; cycling loops in Coppell · Curiosity Lab</title>
+  <meta name="description" content="Explore all walk, running and cycling loops in Coppell, TX, filtered by distance and share of walk/cycling paths vs. roads and busy streets.">
   <meta property="og:image" content="charts/loops.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%23d1495b'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,28 +16,90 @@
   <script type="module" src="page.js"></script>
 </head>
 <body>
-  <nav class="topbar"><a class="brand" href="../">Curiosity Lab</a><span class="crumb">Running loops</span></nav>
+  <nav class="topbar"><a class="brand" href="../">Curiosity Lab</a><span class="crumb">Coppell loops</span></nav>
   <main class="wrap">
     <header class="hero hero-compact">
-      <p class="kicker">Running · Coppell, TX</p>
-      <h1>Run a loop, <em>skip the cars</em></h1>
-      <p class="dek">1, 2 and 3-mile loops (±10%) that finish where they start, never run the same stretch twice, and stay on trails and park paths as much as Coppell allows. Click the map where you want to start.</p>
+      <p class="kicker">Trails &amp; Loops · Coppell, TX</p>
+      <h1>Every loop in Coppell, <em>your way</em></h1>
+      <p class="dek">Loops from 0.3 to 12.5 miles that finish where they start and never repeat a stretch. Filter by length and how much stays on walk or cycling paths vs. roads and busy streets. Click the map to set your starting point.</p>
     </header>
 
     <section class="map-app">
       <aside class="map-side">
-        <div class="segmented" id="distance" role="group" aria-label="Distance">
-          <button data-miles="1" aria-pressed="false">1 mile</button>
-          <button data-miles="2" aria-pressed="true">2 miles</button>
-          <button data-miles="3" aria-pressed="false">3 miles</button>
+        <div class="side-actions">
+          <button class="ghost-button" id="locate" type="button">◎ Use my location</button>
+          <div class="segmented segmented-sm" id="scope" role="group" aria-label="Search area">
+            <button data-scope="near" aria-pressed="true">Near pin</button>
+            <button data-scope="all" aria-pressed="false">All Coppell</button>
+          </div>
         </div>
-        <button class="ghost-button" id="locate" type="button">◎ Use my location</button>
+
+        <div class="filter-box" aria-label="Loop filters">
+          <div>
+            <div class="filter-head">
+              <span>Length</span>
+              <output id="len-readout">0.3 – 12.5 mi</output>
+            </div>
+            <div class="dual-range">
+              <div class="track"></div>
+              <div class="fill" id="len-fill"></div>
+              <input type="range" id="len-min" min="0.3" max="12.5" step="0.1" value="0.3" aria-label="Minimum length in miles">
+              <input type="range" id="len-max" min="0.3" max="12.5" step="0.1" value="12.5" aria-label="Maximum length in miles">
+            </div>
+            <div class="preset-row" id="len-presets" role="group" aria-label="Length presets">
+              <button type="button" data-min="0.3" data-max="12.5" aria-pressed="true">All</button>
+              <button type="button" data-min="0.3" data-max="1.0" aria-pressed="false">&lt; 1 mi</button>
+              <button type="button" data-min="1.0" data-max="2.0" aria-pressed="false">1–2</button>
+              <button type="button" data-min="2.0" data-max="3.0" aria-pressed="false">2–3</button>
+              <button type="button" data-min="3.0" data-max="5.0" aria-pressed="false">3–5</button>
+              <button type="button" data-min="5.0" data-max="12.5" aria-pressed="false">5+ mi</button>
+            </div>
+          </div>
+
+          <div class="filter-slider">
+            <div class="filter-head">
+              <label for="min-path">Min walk / cycling path</label>
+              <output id="min-path-val">Any</output>
+            </div>
+            <input type="range" id="min-path" class="slider-teal" min="0" max="100" step="5" value="0">
+          </div>
+
+          <div class="filter-slider">
+            <div class="filter-head">
+              <label for="max-busy">Max busy streets</label>
+              <output id="max-busy-val">Any</output>
+            </div>
+            <input type="range" id="max-busy" class="slider-red" min="0" max="100" step="5" value="100">
+          </div>
+
+          <div class="filter-slider">
+            <div class="filter-head">
+              <label for="max-road">Max all roads (quiet + busy)</label>
+              <output id="max-road-val">Any</output>
+            </div>
+            <input type="range" id="max-road" class="slider-amber" min="0" max="100" step="5" value="100">
+          </div>
+
+          <div class="filter-footer">
+            <select id="sort" aria-label="Sort loops">
+              <option value="score">Sort: Best mix</option>
+              <option value="trail">Sort: Most path</option>
+              <option value="roads">Sort: Least roads</option>
+              <option value="short">Sort: Shortest</option>
+              <option value="long">Sort: Longest</option>
+              <option value="near">Sort: Nearest</option>
+            </select>
+            <button class="link-button" id="reset-filters" type="button" hidden>Reset filters</button>
+          </div>
+        </div>
+
         <p class="callout" id="near-summary"></p>
         <div class="mix-legend" id="mix-legend"></div>
         <ol class="loop-list" id="loops"></ol>
+        <button class="ghost-button show-more" id="show-more" type="button" hidden>Show more loops</button>
       </aside>
       <div class="map-wrap">
-        <div id="map" aria-label="Map of running loops"></div>
+        <div id="map" aria-label="Map of walk and cycling loops"></div>
         <div class="map-legend" id="legend"></div>
       </div>
     </section>
@@ -45,11 +107,11 @@
     <section class="chapter">
       <div class="prose">
         <h2>How the loops are found</h2>
-        <p>Every street, sidewalk and path in and around Coppell comes from OpenStreetMap. Each stretch gets a cost per metre: <b>1</b> on trails and park paths, <b>2</b> on sidewalks and quiet residential streets, and <b>4 to 14</b> on streets with traffic, depending on the road. Crossing a road adds the cost of 80 extra metres.</p>
-        <p>From starting points every 350 m across the city, the script heads out on the cheapest route to a turnaround point and comes back on the cheapest route that shares no street with the way out. That gives a loop with no repeated stretch. Loops within 10% of 1, 2 or 3 miles are kept, ranked by average cost per metre, and near-duplicates are dropped.</p>
-        <p>A loop has no fixed start: you can join it at the point nearest to you, and the start marker shows where. The GPX file starts there too, ready for a watch or Strava.</p>
+        <p>Every street, sidewalk, walking path and cycling path in and around Coppell comes from OpenStreetMap. Each stretch gets a cost per metre: <b>1</b> on dedicated walk and cycling paths, <b>2</b> on sidewalks and quiet residential roads, and <b>4 to 14</b> on busy streets with traffic, depending on road class. Crossing a road adds the cost of 80 extra metres.</p>
+        <p>To cover every distance without gaps, the script extracts all elementary 100%-path cycles from the trail network and also searches from starting points every 350 m across the city across turnaround distances from 0.45 to 11.5 miles. Each loop heads out on the cheapest route and returns on the cheapest route sharing no street with the way out. Loops from 0.3 to 12.5 miles are kept, ranked by average cost per metre, and near-duplicates are dropped.</p>
+        <p>A loop has no fixed start: you can join it at the point nearest to you, and the start marker shows where. The GPX file starts there too, ready for a watch, bike computer or Strava.</p>
         <ul class="method">
-          <li><b>Map data quality.</b> OpenStreetMap doesn't map every sidewalk; where a sidewalk is missing, the loop may follow the street it runs along. Check busy crossings before you go.</li>
+          <li><b>Map data quality.</b> OpenStreetMap doesn't map every sidewalk; where a sidewalk is missing, a loop may follow the street it runs along. Check busy crossings before you go.</li>
           <li><b>Private paths are skipped</b> (OpenStreetMap <code>access=private</code> or <code>foot=no</code>), and so are driveways and parking-lot aisles.</li>
         </ul>
         <p><a href="https://github.com/hamonk/curiosity-lab/tree/main/stories/coppell-running-loops">Code and data on GitHub</a> · Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p>

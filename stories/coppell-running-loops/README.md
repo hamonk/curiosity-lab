@@ -1,22 +1,22 @@
-# Car-free running loops in Coppell
+# Walk & cycling loops in Coppell
 
-**Question:** Where can I run a 1, 2 or 3-mile loop in Coppell, TX, that ends where it starts, never repeats a stretch, and stays away from cars as much as possible?
+**Question:** Where can I walk, run or bike a loop in Coppell, TX, that ends where it starts, never repeats a stretch, and fits my preferred distance and mix of walk/cycling paths vs. roads and busy streets?
 
-**Interactive map:** [hamonk.github.io/curiosity-lab/coppell-running-loops](https://hamonk.github.io/curiosity-lab/coppell-running-loops/). Click where you want to start; the map lists the loops passing nearby, best first, with a GPX download.
+**Interactive map:** [hamonk.github.io/curiosity-lab/coppell-running-loops](https://hamonk.github.io/curiosity-lab/coppell-running-loops/). Click where you want to start (or switch to All Coppell), filter by length and walk/cycling path vs. road and busy-street share, and download a GPX file.
 
 ![Best loops](charts/loops.png)
 
 ## How it works
 
 1. Download every way tagged `highway` in and around Coppell from OpenStreetMap (Overpass API).
-2. Give each stretch a cost per metre: 1 on trails and park paths, 2 on sidewalks and quiet residential streets, 4–14 on streets with traffic (by road class), plus 80 m for each road crossing. Private paths, driveways and parking aisles are skipped.
-3. From starting points every 350 m across the city, go out on the cheapest route to a turnaround point and come back on the cheapest route that shares no street with the way out.
-4. Keep loops within 10% of 1, 2 or 3 miles, rank them by average cost per metre, and drop near-duplicates (more than 60% shared segments).
+2. Give each stretch a cost per metre: 1 on dedicated walk and cycling paths, 2 on sidewalks and quiet residential roads, 4–14 on busy streets with traffic (by road class), plus 80 m for each road crossing. Private paths, driveways and parking aisles are skipped.
+3. Extract all elementary 100%-path cycles from the trail subgraph, then from starting points every 350 m across the city search turnaround distances from 0.45 to 11.5 miles using two node-disjoint cheapest paths.
+4. Keep loops from 0.3 to 12.5 miles across 10 length bands, rank them by average cost per metre, and drop near-duplicates (more than 60% shared segments).
 
 ## Caveats
 
 - OpenStreetMap doesn't map every sidewalk. Where one is missing, a loop may follow the street it runs along.
-- Check busy crossings yourself before running.
+- Check busy crossings yourself before heading out.
 
 ## Update after an OpenStreetMap edit
 
@@ -26,7 +26,7 @@
 ## Reproduce locally
 
 ```sh
-uv run stories/coppell-running-loops/story.py --refresh   # fresh OpenStreetMap data, about 3 minutes
+uv run stories/coppell-running-loops/story.py --refresh   # fresh OpenStreetMap data, about 2–3 minutes
 uv run lab serve
 ```
 
