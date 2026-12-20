@@ -114,8 +114,8 @@ function filteredLoops() {
   const eps = 1e-6;
   return data.loops
     .filter((l) =>
-      l.miles >= minLen - 0.05 &&
-      l.miles <= maxLen + 0.05 &&
+      l.miles >= minLen - eps &&
+      l.miles <= maxLen + eps &&
       l.pathPct >= minPath - eps &&
       l.busyPct <= maxBusy + eps &&
       l.roadPct <= maxRoad + eps
