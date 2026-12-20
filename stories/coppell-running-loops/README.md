@@ -2,7 +2,7 @@
 
 **Question:** Where can I walk, run or bike a loop in Coppell, TX, that ends where it starts, never repeats a stretch, and fits my preferred distance and mix of walk/cycling paths vs. roads and busy streets?
 
-**Interactive map:** [hamonk.github.io/curiosity-lab/coppell-running-loops](https://hamonk.github.io/curiosity-lab/coppell-running-loops/). Click where you want to start (or switch to All Coppell), filter by length and walk/cycling path vs. road and busy-street share, and download a GPX file.
+**Interactive map:** [hamonk.github.io/curiosity-lab/coppell-running-loops](https://hamonk.github.io/curiosity-lab/coppell-running-loops/). Filter by length and walk/cycling path vs. road and busy-street share, click any loop on the map to inspect its details, and download a GPX file.
 
 ![Best loops](charts/loops.png)
 
