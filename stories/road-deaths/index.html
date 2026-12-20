@@ -80,6 +80,25 @@
 
     <section class="chapter">
       <div class="prose">
+        <h2>What causes the crashes?</h2>
+        <p class="lede">In the US, <span id="causes-lede"></span></p>
+        <p>Causes overlap — one crash can involve alcohol, speeding and no seatbelt at once. Distraction shows up in fewer police reports (<span id="causes-dist-us"></span> in the US, and just <span id="causes-phone-us"></span> confirmed as mobile phone use), largely because officers can rarely prove someone was on their phone after a fatal crash.</p>
+      </div>
+      <div class="compare" id="cause-cards"></div>
+      <div class="panel">
+        <div class="controls">
+          <div class="segmented" id="cause-toggle" role="group" aria-label="Crash factor"></div>
+        </div>
+        <p class="callout" id="cause-callout"></p>
+        <div class="split">
+          <div id="cause-line"></div>
+          <div id="cause-bars"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapter">
+      <div class="prose">
         <h2>Texas among countries</h2>
         <p class="lede"><span id="countries-summary"></span></p>
         <p>Official counts for <span id="countries-count"></span> countries from the International Transport Forum, latest year up to <span data-latest></span>. The state you picked above appears in red.</p>
@@ -110,7 +129,8 @@
         <h2>Sources and caveats</h2>
         <table>
           <tr><th>Source</th><th>Used for</th></tr>
-          <tr><td><a href="https://www.nhtsa.gov/research-data/fatality-analysis-reporting-system-fars">NHTSA FARS</a></td><td>Every fatal crash on US public roads (deaths within 30 days)</td></tr>
+          <tr><td><a href="https://www.nhtsa.gov/research-data/fatality-analysis-reporting-system-fars">NHTSA FARS</a></td><td>Every fatal crash on US public roads (deaths within 30 days) and contributing factors (<code>MIDRVACC</code>, <code>vehicle</code>, <code>distract</code>, <code>person</code>)</td></tr>
+          <tr><td><a href="https://www.onisr.securite-routiere.gouv.fr/etat-de-linsecurite-routiere/bilans-annuels-de-la-securite-routiere/bilan-2023-de-la-securite-routiere">ONISR Bilan 2023</a></td><td>Mainland France fatal-crash factor shares (alcohol, speeding, inattention, seatbelt use)</td></tr>
           <tr><td><a href="https://www.census.gov/programs-surveys/popest.html">US Census Bureau</a></td><td>State and US population, July 1 estimates</td></tr>
           <tr><td><a href="https://ec.europa.eu/eurostat/databrowser/view/tran_sf_roadus/default/table">Eurostat tran_sf_roadus</a>, <a href="https://ec.europa.eu/eurostat/databrowser/view/demo_r_pjanaggr3/default/table">demo_r_pjanaggr3</a></td><td>Road deaths and population, mainland France</td></tr>
           <tr><td><a href="https://www.fhwa.dot.gov/policyinformation/statistics.cfm">FHWA Highway Statistics, table VM-2</a></td><td>Vehicle-miles travelled by state</td></tr>
@@ -121,6 +141,8 @@
           <li><b>Counts vs estimates.</b> The US and France charts use official counts. The world chart uses WHO estimates, which correct for under-reporting, so they don't exactly match the counts (WHO US 2019: 12.7, FARS: 11.1).</li>
           <li><b>Per kilometre.</b> Vehicle-km counts every vehicle (cars, trucks, buses, motorcycles), and countries measure traffic differently. Countries whose figures imply under 2,000 km driven per person per year are left out of the per-km view, since their traffic data looks incomplete.</li>
           <li><b>Mainland France only.</b> Overseas regions are excluded from both deaths and population. In the countries chart, France's per-person rate comes from Eurostat for that reason; the ITF figure divides mainland deaths by the population including overseas regions.</li>
+          <li><b>Crash causes overlap and phone use is undercounted.</b> A single crash can involve alcohol, speeding and an unbuckled occupant, so shares do not add to 100%. In FARS, most driver records in <code>distract.csv</code> are coded "Not Reported" or "Unknown", so confirmed mobile-phone deaths (~1%) are a lower bound.</li>
+          <li><b>US vs France cause definitions.</b> US alcohol uses NHTSA's imputed driver BAC ≥ 0.08%; France's 29.8% uses its stricter 0.05% legal limit. US speeding and distraction are shares of all deaths; France's 28% speeding and 12% inattention are shares of presumed-responsible drivers in fatal crashes (up to 3 factors per driver). Seatbelt shares exclude occupants with unknown belt use and cover passenger-vehicle occupants (cars, SUVs, vans and pickups) in the US vs passenger-car occupants in France (22%; 23% across all belt-required vehicles).</li>
         </ul>
         <p><a href="https://github.com/hamonk/curiosity-lab/tree/main/stories/road-deaths">Code and data on GitHub</a></p>
       </div>

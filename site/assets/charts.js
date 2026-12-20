@@ -244,6 +244,9 @@ export function rankBars(container, { items, reference, selected, onSelect, form
       const ref = svgEl("g", { class: "reference" }, svg);
       state.refLine = svgEl("line", { y1: m.top - 4, y2: h - m.bottom }, ref);
       state.refText = svgEl("text", { y: m.top - 12, class: "ref-label" }, ref);
+    } else {
+      state.refLine = null;
+      state.refText = null;
     }
     place();
   }
@@ -277,7 +280,8 @@ export function rankBars(container, { items, reference, selected, onSelect, form
       state = { ...state, ...next };
       if (!width) return;
       const max = Math.max(...state.items.map((d) => d.value), state.reference?.value ?? 0);
-      if (!sameKeys || niceTicks(max).max !== xs.invert(width - m.right)) redraw();
+      const refChanged = Boolean(state.reference) !== Boolean(state.refLine);
+      if (!sameKeys || refChanged || niceTicks(max).max !== xs.invert(width - m.right)) redraw();
       else place();
     },
   };

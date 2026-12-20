@@ -33,6 +33,55 @@ COUNTRIES = [
     "ZAF",
 ]
 
+# ONISR Bilan définitif 2023 (mainland France) — published in PDF, not via API.
+# Definitions differ slightly from FARS (noted in the page and caveats):
+# - alcohol: 29.8% of road deaths involved a driver over France's 0.05% legal limit (US: 0.08%).
+# - speeding: 28% of presumed-responsible drivers in fatal crashes cited for speed.
+# - distraction: 12% of presumed-responsible drivers cited for inattention (incl. phone).
+# - phone: not broken out separately in ONISR's annual factor shares.
+# - unbuckled: 22% of killed passenger-car occupants with known seatbelt use.
+FRANCE_CAUSES_2023 = {
+    "year": 2023,
+    "alcohol": 29.8,
+    "speeding": 28.0,
+    "distraction": 12.0,
+    "phone": None,
+    "unbuckled": 22.0,
+}
+
+CAUSE_FACTORS = [
+    {
+        "id": "alcohol",
+        "label": "Alcohol",
+        "unit": "% of road deaths (driver BAC ≥ 0.08%)",
+        "france_note": "France: 29.8% of deaths at a stricter 0.05% legal limit",
+    },
+    {
+        "id": "speeding",
+        "label": "Speeding",
+        "unit": "% of road deaths in speeding crashes",
+        "france_note": "France: 28% of at-fault drivers in fatal crashes",
+    },
+    {
+        "id": "unbuckled",
+        "label": "No seatbelt",
+        "unit": "% of killed passenger-vehicle occupants (known belt use)",
+        "france_note": "France: 22% of killed passenger-car occupants with known belt use",
+    },
+    {
+        "id": "distraction",
+        "label": "Any distraction",
+        "unit": "% of road deaths in distraction-affected crashes",
+        "france_note": "France: 12% of at-fault drivers cited for inattention",
+    },
+    {
+        "id": "phone",
+        "label": "Mobile phone",
+        "unit": "% of road deaths with confirmed phone use",
+        "france_note": "Not broken out separately in France; heavily undercounted in FARS",
+    },
+]
+
 
 def per_100k(deaths: pd.Series, population: pd.Series) -> pd.Series:
     return deaths / population * 100_000
@@ -215,7 +264,68 @@ def per_km(states: pd.DataFrame, fr: pd.DataFrame) -> None:
     print(f"Per billion vehicle-km {LATEST}:", rows["rate_km"].round(2).to_dict())
 
 
-def page_data(states: pd.DataFrame, fr: pd.DataFrame) -> None:
+def causes(states: pd.DataFrame) -> pd.DataFrame:
+    """Contributing factors in fatal US crashes (2015–2023) plus France 2023 chart."""
+    raw = fars.causes_by_state(YEARS)
+    factor_cols = ["deaths", "alcohol", "speeding", "distraction", "phone", "unbuckled", "pv_known"]
+    us = raw.groupby("year", as_index=False)[factor_cols].sum().assign(state_fips=census.US_FIPS)
+    names = states[["state_fips", "name"]].drop_duplicates()
+    df = pd.concat([raw, us], ignore_index=True).merge(names, on="state_fips")
+    for col in ("alcohol", "speeding", "distraction", "phone"):
+        df[f"{col}_pct"] = df[col] / df["deaths"] * 100
+    df["unbuckled_pct"] = (df["unbuckled"] / df["pv_known"].replace(0, pd.NA) * 100).fillna(0.0)
+
+    pct_cols = ["alcohol_pct", "speeding_pct", "unbuckled_pct", "distraction_pct", "phone_pct"]
+    picked = df[df["name"].isin(["Texas", "United States"])].sort_values(["name", "year"])
+    picked[["name", "year", "deaths", *pct_cols]].to_csv(
+        HERE / "data" / "causes_by_year.csv", index=False, float_format="%.1f"
+    )
+    latest = df[(df["year"] == LATEST) & (df["state_fips"] <= 56)].sort_values("name")
+    latest[["name", "deaths", *pct_cols]].to_csv(
+        HERE / "data" / f"causes_{LATEST}.csv", index=False, float_format="%.1f"
+    )
+
+    tx = latest.loc[latest["name"] == "Texas"].iloc[0]
+    us_row = latest.loc[latest["name"] == "United States"].iloc[0]
+    keys = [f["id"] for f in CAUSE_FACTORS]
+    labels = [f["label"] for f in CAUSE_FACTORS]
+    y = range(len(keys))
+    h = 0.25
+    fig, ax = plt.subplots(figsize=(9, 5.2))
+    tx_vals = [tx[f"{k}_pct"] for k in keys]
+    us_vals = [us_row[f"{k}_pct"] for k in keys]
+    fr_vals = [FRANCE_CAUSES_2023[k] or 0.0 for k in keys]
+    ax.barh([i + h for i in y], tx_vals, height=h, color=style.HIGHLIGHT, label="Texas")
+    ax.barh(list(y), us_vals, height=h, color=style.MUTED, label="United States")
+    ax.barh(
+        [i - h for i in y],
+        fr_vals,
+        height=h,
+        color=style.ACCENT,
+        label="France (ONISR)",
+    )
+    for i, k in enumerate(keys):
+        ax.text(tx_vals[i] + 0.6, i + h, f"{tx_vals[i]:.1f}%", va="center", fontsize=8.5)
+        ax.text(us_vals[i] + 0.6, i, f"{us_vals[i]:.1f}%", va="center", fontsize=8.5)
+        fr_v = FRANCE_CAUSES_2023[k]
+        if fr_v is not None:
+            ax.text(fr_v + 0.6, i - h, f"{fr_v:.1f}%", va="center", fontsize=8.5)
+        else:
+            ax.text(0.6, i - h, "n/a", va="center", fontsize=8, color=style.MUTED)
+    ax.set_yticks(list(y))
+    ax.set_yticklabels(labels)
+    ax.invert_yaxis()
+    ax.set_xlabel("Share (%) — factors overlap; see caveats for France definitions")
+    ax.set_title(f"What shows up in fatal crashes, {LATEST}")
+    ax.set_xlim(0, max(*tx_vals, *us_vals, *fr_vals) + 8)
+    ax.grid(axis="y", visible=False)
+    ax.legend(frameon=False, loc="lower right")
+    style.save(fig, HERE / "charts" / "causes.png", "NHTSA FARS 2023, ONISR Bilan 2023")
+    print(f"Causes {LATEST} (TX):", {k: round(float(tx[f"{k}_pct"]), 1) for k in keys})
+    return df
+
+
+def page_data(states: pd.DataFrame, fr: pd.DataFrame, causes_df: pd.DataFrame) -> None:
     """Everything the interactive page (index.html) needs, in one JSON file."""
 
     def series(df: pd.DataFrame) -> dict:
@@ -224,6 +334,14 @@ def page_data(states: pd.DataFrame, fr: pd.DataFrame) -> None:
             "rates": df["rate"].round(2).tolist(),
             "rates_km": df["rate_km"].round(2).tolist(),
             "deaths": df["deaths"].astype(int).tolist(),
+        }
+
+    def cause_series(df: pd.DataFrame) -> dict:
+        df = df.sort_values("year")
+        last_row = df.iloc[-1]
+        return {
+            "series": {f["id"]: df[f"{f['id']}_pct"].round(1).tolist() for f in CAUSE_FACTORS},
+            "counts": {f["id"]: int(round(float(last_row[f["id"]]))) for f in CAUSE_FACTORS},
         }
 
     def latest_value(df: pd.DataFrame, column: str) -> list | None:
@@ -244,12 +362,21 @@ def page_data(states: pd.DataFrame, fr: pd.DataFrame) -> None:
             countries_latest.append({"iso3": iso3, "name": name, "people": people, "km": km})
 
     us_states = states[(states["state_fips"] != census.US_FIPS) & (states["state_fips"] <= 56)]
+    us_causes = causes_df[
+        (causes_df["state_fips"] != census.US_FIPS) & (causes_df["state_fips"] <= 56)
+    ]
     who = worldbank.indicator("SH.STA.TRAF.P5", start=WHO_YEAR, end=WHO_YEAR)
     data = {
         "years": list(YEARS),
         "france": series(fr),
         "us": series(states[states["state_fips"] == census.US_FIPS]),
         "states": [{"name": name, **series(g)} for name, g in us_states.groupby("name")],
+        "causes": {
+            "factors": CAUSE_FACTORS,
+            "france": FRANCE_CAUSES_2023,
+            "us": cause_series(causes_df[causes_df["state_fips"] == census.US_FIPS]),
+            "states": [{"name": name, **cause_series(g)} for name, g in us_causes.groupby("name")],
+        },
         "countries": countries_latest,
         "who": {
             "year": WHO_YEAR,
@@ -272,7 +399,8 @@ def main() -> None:
     texas_vs_france(states, fr)
     states_vs_france(states, fr)
     per_km(states, fr)
-    page_data(states, fr)
+    causes_df = causes(states)
+    page_data(states, fr, causes_df)
 
 
 if __name__ == "__main__":
