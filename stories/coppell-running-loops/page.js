@@ -225,7 +225,11 @@ function selectLoop(id, { fitMap = false, scrollCard = false } = {}) {
   document.querySelectorAll(".loop-card").forEach((el) => el.classList.toggle("active", el.dataset.id === activeId));
   const activeCard = document.querySelector(`.loop-card[data-id="${activeId}"]`);
   if (scrollCard && activeCard) {
-    activeCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    const side = document.querySelector(".map-side");
+    if (side && side.scrollHeight > side.clientHeight + 1) {
+      const top = activeCard.offsetTop - side.offsetTop - (side.clientHeight - activeCard.offsetHeight) / 2;
+      side.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    }
   }
   previewLayer.clearLayers();
   drawSelected();
