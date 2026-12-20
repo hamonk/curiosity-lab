@@ -1,4 +1,4 @@
-"""Car-free running loops in Coppell, TX: 1, 2 and 3 mile loops that end where they start."""
+"""Walk and cycling loops in Coppell, TX across all distances, ranked by time away from traffic."""
 
 import argparse
 import json
@@ -15,20 +15,35 @@ HERE = Path(__file__).parent
 PLACE = "Coppell, Texas"
 BUFFER_DEG = 0.01  # about 1 km of extra network around the city limits
 MILE = 1609.344
-TARGET_MILES = [1, 2, 3]
-TOLERANCE = 0.10
+MIN_MILES = 0.3
+MAX_MILES = 12.5
+SHORT_TARGETS_MI = [0.45, 0.75, 1.15, 1.65, 2.3, 3.2]
+LONG_TARGETS_MI = [4.5, 6.2, 8.5, 11.5]
+LONG_START_STEP = 4
 START_SPACING_M = 350
 TURNAROUNDS_PER_START = 8
-TURNAROUND_REACH = (0.36, 0.46)  # network distance to the turnaround, as a share of the loop
+TURNAROUND_REACH = 0.42  # network distance to the turnaround, as a share of the loop
 MAX_OVERLAP = 0.6
-MAX_LOOPS_PER_DISTANCE = 200
+LENGTH_BANDS = [
+    (0.3, 0.75),
+    (0.75, 1.25),
+    (1.25, 1.75),
+    (1.75, 2.5),
+    (2.5, 3.5),
+    (3.5, 4.5),
+    (4.5, 6.0),
+    (6.0, 8.0),
+    (8.0, 10.0),
+    (10.0, 12.5),
+]
+MAX_LOOPS_PER_BAND = 150
 
-# Cost per metre: 1 on a trail, more where you share space with cars.
+# Cost per metre: 1 on a dedicated walk/cycling path, more where you share space with cars.
 CLASSES = {
-    "trail": {"factor": 1.0, "label": "Trail or park path"},
+    "trail": {"factor": 1.0, "label": "Walk / cycling path"},
     "sidewalk": {"factor": 2.0, "label": "Sidewalk"},
-    "quiet": {"factor": 2.0, "label": "Quiet street"},
-    "busy": {"factor": 6.0, "label": "Street with traffic"},
+    "quiet": {"factor": 2.0, "label": "Quiet road"},
+    "busy": {"factor": 6.0, "label": "Busy street"},
 }
 CROSSING_PENALTY_M = 80
 ROAD_FACTORS = {
@@ -49,7 +64,7 @@ SKIPPED_SERVICE = {"driveway", "parking_aisle", "drive-through", "emergency_acce
 
 
 def classify(tags: dict) -> tuple[str, float, bool] | None:
-    """(class, cost factor, is_crossing) for a way, or None if runners can't or shouldn't use it."""
+    """(class, cost factor, is_crossing) for a way, or None if runners/cyclists shouldn't use it."""
     highway = tags.get("highway")
     if tags.get("area") == "yes" or tags.get("foot") in NO_ACCESS:
         return None
@@ -63,7 +78,7 @@ def classify(tags: dict) -> tuple[str, float, bool] | None:
         kind = tags.get("footway") or tags.get("path") or tags.get("cycleway")
         if kind == "crossing":
             return "sidewalk", CLASSES["sidewalk"]["factor"], True
-        if kind == "sidewalk":
+        if kind in ("sidewalk", "traffic_island"):
             return "sidewalk", CLASSES["sidewalk"]["factor"], False
         return "trail", CLASSES["trail"]["factor"], False
     if highway == "service" and tags.get("service") in SKIPPED_SERVICE:
@@ -204,25 +219,69 @@ def start_nodes(net: nx.Graph, coords: dict, ring: list) -> list[int]:
     return sorted(starts)
 
 
-def loops_from(net: nx.Graph, coords: dict, start: int, target: float) -> list[list[int]]:
-    """Loops made of two node-disjoint cheap paths between `start` and a turnaround point."""
-    near = nx.single_source_dijkstra_path_length(net, start, cutoff=0.5 * target, weight="length")
-    turnarounds = {}
+def trail_cycles(graph: nx.Graph, coords: dict) -> list[dict]:
+    """Elementary 100%-path loops from the dedicated walk/cycling path subgraph."""
+    trail_edges = [(u, v) for u, v, d in graph.edges(data=True) if d["kind"] == "trail"]
+    tg = graph.edge_subgraph(trail_edges)
+    found = []
+    for cyc in nx.cycle_basis(tg):
+        ring_nodes = [*cyc, cyc[0]]
+        length = cost = crossings = 0.0
+        names: dict[str, float] = {}
+        base_edges: set[tuple[int, int]] = set()
+        for u, v in pairwise(ring_nodes):
+            e = tg[u][v]
+            length += e["length"]
+            cost += e["cost"]
+            crossings += e["crossing"]
+            if e["name"]:
+                names[e["name"]] = names.get(e["name"], 0) + e["length"]
+            base_edges.add((u, v) if u < v else (v, u))
+        miles = length / MILE
+        if MIN_MILES <= miles <= MAX_MILES:
+            found.append(
+                {
+                    "length": length,
+                    "score": cost / length,
+                    "mix": {k: (1.0 if k == "trail" else 0.0) for k in CLASSES},
+                    "crossings": int(crossings),
+                    "names": [n for n, _ in sorted(names.items(), key=lambda kv: -kv[1])[:4]],
+                    "points": simplify([coords[n] for n in ring_nodes], 5),
+                    "edges": frozenset(base_edges),
+                }
+            )
+    return found
+
+
+def loops_from(net: nx.Graph, coords: dict, start: int, targets_mi: list[float]) -> list[list[int]]:
+    """Loops made of two node-disjoint cheap paths between `start` and turnaround points."""
+    max_reach = 0.5 * max(targets_mi) * MILE
+    min_reach = 0.32 * min(targets_mi) * MILE
+    near = nx.single_source_dijkstra_path_length(net, start, cutoff=max_reach, weight="length")
+    turnarounds: dict[tuple[float, int], int] = {}
     for node, dist in near.items():
-        if dist < 0.3 * target:
+        if dist < min_reach:
             continue
         dy = coords[node][0] - coords[start][0]
         dx = (coords[node][1] - coords[start][1]) * 0.84
         octant = int((math.degrees(math.atan2(dy, dx)) + 180) // (360 / TURNAROUNDS_PER_START))
-        for reach in TURNAROUND_REACH:
-            slot = (octant, reach)
-            if slot not in turnarounds or abs(dist - reach * target) < abs(
-                near[turnarounds[slot]] - reach * target
+        for target_mi in targets_mi:
+            target = target_mi * MILE
+            if not (0.32 * target <= dist <= 0.50 * target):
+                continue
+            slot = (target_mi, octant)
+            if slot not in turnarounds or abs(dist - TURNAROUND_REACH * target) < abs(
+                near[turnarounds[slot]] - TURNAROUND_REACH * target
             ):
                 turnarounds[slot] = node
+    unique_turns = set(turnarounds.values())
+    if not unique_turns:
+        return []
     _, cheapest = nx.single_source_dijkstra(net, start, weight="cost")
     loops = []
-    for turn in set(turnarounds.values()):
+    for turn in unique_turns:
+        if turn not in cheapest:
+            continue
         out_path = cheapest[turn]
         blocked = set(out_path[1:-1])
         view = nx.restricted_view(
@@ -241,10 +300,13 @@ def describe(net: nx.Graph, coords: dict, loop: list[int]) -> dict:
     kinds: dict[str, float] = {}
     names: dict[str, float] = {}
     points: list[tuple[float, float]] = []
+    base_edges: set[tuple[int, int]] = set()
     for u, v in pairwise(loop):
         e = net[u][v]
         chain = e["chain"] if e["chain"][0] == u else e["chain"][::-1]
         points.extend(coords[n] for n in (chain if not points else chain[1:]))
+        for a, b in pairwise(chain):
+            base_edges.add((a, b) if a < b else (b, a))
         length += e["length"]
         cost += e["cost"]
         crossings += e["crossings"]
@@ -258,8 +320,8 @@ def describe(net: nx.Graph, coords: dict, loop: list[int]) -> dict:
         "mix": {k: round(kinds.get(k, 0) / length, 3) for k in CLASSES},
         "crossings": int(crossings),
         "names": [n for n, _ in sorted(names.items(), key=lambda kv: -kv[1])[:4]],
-        "points": simplify(points, 4),
-        "edges": frozenset(tuple(sorted(p)) for p in pairwise(loop)),
+        "points": simplify(points, 5),
+        "edges": frozenset(base_edges),
     }
 
 
@@ -291,32 +353,53 @@ def simplify(points: list[tuple[float, float]], tolerance_m: float) -> list[tupl
     return [p for p, k in zip(points, keep, strict=True) if k]
 
 
-def best_loops(net: nx.Graph, coords: dict, starts: list[int], miles: int) -> list[dict]:
-    target = miles * MILE
-    candidates = []
+def overlap(a: frozenset, b: frozenset) -> float:
+    return len(a & b) / len(a | b)
+
+
+def find_all_loops(graph: nx.Graph, net: nx.Graph, coords: dict, starts: list[int]) -> list[dict]:
+    candidates = trail_cycles(graph, coords)
+    print(f"Pure path cycles: {len(candidates)}")
+    long_starts = set(starts[::LONG_START_STEP])
     for start in starts:
-        for loop in loops_from(net, coords, start, target):
+        targets = SHORT_TARGETS_MI + (LONG_TARGETS_MI if start in long_starts else [])
+        for loop in loops_from(net, coords, start, targets):
             info = describe(net, coords, loop)
-            if abs(info["length"] - target) <= TOLERANCE * target:
+            miles = info["length"] / MILE
+            if MIN_MILES <= miles <= MAX_MILES:
                 candidates.append(info)
-    candidates.sort(key=lambda c: c["score"])
-    kept: list[dict] = []
-    for c in candidates:
-        if all(
-            len(c["edges"] & k["edges"]) / len(c["edges"] | k["edges"]) < MAX_OVERLAP for k in kept
-        ):
-            kept.append(c)
-        if len(kept) == MAX_LOOPS_PER_DISTANCE:
-            break
-    print(
-        f"{miles} mi: {len(candidates)} candidate loops, kept {len(kept)}; "
-        f"best trail share {kept[0]['mix']['trail']:.0%}"
-    )
-    return kept
+    kept_all: list[dict] = []
+    prev_band: list[dict] = []
+    for idx, (lo, hi) in enumerate(LENGTH_BANDS):
+        last = idx == len(LENGTH_BANDS) - 1
+        band_c = [
+            c
+            for c in candidates
+            if lo <= c["length"] / MILE
+            and (c["length"] / MILE <= hi if last else c["length"] / MILE < hi)
+        ]
+        band_c.sort(key=lambda c: c["score"])
+        kept: list[dict] = []
+        for c in band_c:
+            if all(overlap(c["edges"], k["edges"]) < MAX_OVERLAP for k in kept) and all(
+                overlap(c["edges"], k["edges"]) < MAX_OVERLAP for k in prev_band
+            ):
+                kept.append(c)
+            if len(kept) == MAX_LOOPS_PER_BAND:
+                break
+        best_trail = max((k["mix"]["trail"] for k in kept), default=0.0)
+        print(
+            f"{lo:4.2f}–{hi:4.2f} mi: {len(band_c):4d} candidates, kept {len(kept):3d}; "
+            f"best path share {best_trail:.0%}"
+        )
+        kept_all.extend(kept)
+        prev_band = kept
+    print(f"Total loops kept: {len(kept_all)}")
+    return kept_all
 
 
 def network_layer(graph: nx.Graph, coords: dict) -> dict:
-    """Trail polylines for the map overlay (the base map already shows the streets)."""
+    """Walk/cycling path polylines for the map overlay (the base map already shows the streets)."""
     lines: dict[str, list] = {"trail": []}
     seen = set()
     for u, v, e in graph.edges(data=True):
@@ -344,7 +427,7 @@ def network_layer(graph: nx.Graph, coords: dict) -> dict:
     return lines
 
 
-def chart(graph: nx.Graph, coords: dict, loops: dict[int, list[dict]]) -> None:
+def chart(graph: nx.Graph, coords: dict, loops: list[dict]) -> None:
     style.apply()
     fig, ax = plt.subplots(figsize=(8, 8))
     colors = {"trail": "#2a9d8f", "sidewalk": "#c9c3b6", "quiet": "#d8d2c5", "busy": "#e9a3a3"}
@@ -353,15 +436,26 @@ def chart(graph: nx.Graph, coords: dict, loops: dict[int, list[dict]]) -> None:
             if e["kind"] == kind:
                 (y1, x1), (y2, x2) = coords[u], coords[v]
                 ax.plot([x1, x2], [y1, y2], color=colors[kind], lw=1.6 if kind == "trail" else 0.6)
-    for miles, color in zip(TARGET_MILES, ["#e09f3e", "#d1495b", "#30638e"], strict=True):
-        best = loops[miles][0]
+    highlights = [
+        ("~1 mi", 0.85, 1.25, "#e09f3e"),
+        ("~5K", 2.8, 3.4, "#d1495b"),
+        ("~10K", 5.5, 7.0, "#30638e"),
+    ]
+    for label, lo, hi, color in highlights:
+        matches = [c for c in loops if lo <= c["length"] / MILE <= hi]
+        if not matches:
+            continue
+        best = min(matches, key=lambda c: c["score"])
         ys, xs = zip(*best["points"], strict=True)
         ax.plot(xs, ys, color="white", lw=6, zorder=5)
-        ax.plot(xs, ys, color=color, lw=3, zorder=6, label=f"Best {miles}-mile loop")
+        desc = (
+            f"Best {label} loop ({best['length'] / MILE:.2f} mi, {best['mix']['trail']:.0%} path)"
+        )
+        ax.plot(xs, ys, color=color, lw=3, zorder=6, label=desc)
     ax.set_aspect(1 / math.cos(math.radians(32.96)))
     ax.axis("off")
     ax.legend(loc="lower left", frameon=False)
-    ax.set_title("Car-free running loops in Coppell, TX")
+    ax.set_title("Walk & cycling loops in Coppell, TX")
     style.save(fig, HERE / "charts" / "loops.png", "OpenStreetMap contributors")
 
 
@@ -372,16 +466,20 @@ def main() -> None:
     net = contract(graph)
     starts = start_nodes(net, coords, ring)
     print(f"Network: {net.number_of_edges()} segments, {len(starts)} starting points")
-    loops = {miles: best_loops(net, coords, starts, miles) for miles in TARGET_MILES}
+    loops = find_all_loops(graph, net, coords, starts)
+    lengths_mi = [info["length"] / MILE for info in loops]
     out = {
         "classes": {k: v["label"] for k, v in CLASSES.items()},
         "center": [sum(p[1] for p in ring) / len(ring), sum(p[0] for p in ring) / len(ring)],
         "boundary": [[round(p[1], 5), round(p[0], 5)] for p in ring],
         "network": network_layer(graph, coords),
+        "bounds": {
+            "min_miles": math.floor(min(lengths_mi) * 10) / 10,
+            "max_miles": math.ceil(max(lengths_mi) * 10) / 10,
+        },
         "loops": [
             {
-                "id": f"{miles}-{i}",
-                "miles": miles,
+                "id": f"loop-{i}",
                 "length_m": round(info["length"]),
                 "score": round(info["score"], 3),
                 "mix": info["mix"],
@@ -389,8 +487,7 @@ def main() -> None:
                 "names": info["names"],
                 "points": [[round(a, 5), round(b, 5)] for a, b in info["points"]],
             }
-            for miles in TARGET_MILES
-            for i, info in enumerate(loops[miles])
+            for i, info in enumerate(loops)
         ],
     }
     (HERE / "data").mkdir(exist_ok=True)

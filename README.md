@@ -7,7 +7,7 @@ Small explorations with public data. Each question becomes a **story**: one fold
 | Story | Question |
 | --- | --- |
 | [road-deaths](stories/road-deaths/) ([interactive](https://hamonk.github.io/curiosity-lab/road-deaths/)) | How does Texas compare with France on road deaths, per person and per km driven? And with other countries? |
-| [coppell-running-loops](stories/coppell-running-loops/) ([map](https://hamonk.github.io/curiosity-lab/coppell-running-loops/)) | Where can I run 1, 2 or 3-mile loops in Coppell, TX, away from cars? |
+| [coppell-running-loops](stories/coppell-running-loops/) ([map](https://hamonk.github.io/curiosity-lab/coppell-running-loops/)) | Where can I walk, run or bike a loop in Coppell, TX, filtered by length and path vs. road share? |
 | [ubi](stories/ubi/) ([interactive](https://hamonk.github.io/curiosity-lab/ubi/)) | Universal Basic Income: what do 12 trials (incl. Europe), 44 years of Alaska dividends, and 38 OECD budgets actually show? |
 
 ## Setup
