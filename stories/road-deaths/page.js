@@ -147,7 +147,7 @@ let factor = factorMap[params.get("factor")] ? params.get("factor") : "alcohol";
 
 const usCauses = causes.us;
 const txCauses = causesByState.Texas;
-$("causes-lede").textContent = `almost half of killed car occupants were not wearing a seatbelt (${fmtPct(usCauses.series.unbuckled[last])}, more than double France's ${fmtPct(causes.france.unbuckled)}), nearly a third of road deaths involve an alcohol-impaired driver (${fmtPct(usCauses.series.alcohol[last])}, and ${fmtPct(txCauses.series.alcohol[last])} in Texas), and ${fmtPct(usCauses.series.speeding[last])} involve speeding.`;
+$("causes-lede").textContent = `almost half of killed passenger-vehicle occupants with known belt use were unbuckled (${fmtPct(usCauses.series.unbuckled[last])}, more than double France's ${fmtPct(causes.france.unbuckled)} for passenger cars), nearly a third of road deaths involve an alcohol-impaired driver (${fmtPct(usCauses.series.alcohol[last])}, and ${fmtPct(txCauses.series.alcohol[last])} in Texas), and ${fmtPct(usCauses.series.speeding[last])} involve speeding.`;
 $("causes-dist-us").textContent = fmtPct(usCauses.series.distraction[last]);
 $("causes-phone-us").textContent = fmtPct(usCauses.series.phone[last]);
 

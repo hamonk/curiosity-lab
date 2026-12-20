@@ -65,8 +65,8 @@ CAUSE_FACTORS = [
     {
         "id": "unbuckled",
         "label": "No seatbelt",
-        "unit": "% of killed car occupants (known belt use)",
-        "france_note": "France: 22% of killed car occupants (known belt use)",
+        "unit": "% of killed passenger-vehicle occupants (known belt use)",
+        "france_note": "France: 22% of killed passenger-car occupants with known belt use",
     },
     {
         "id": "distraction",
