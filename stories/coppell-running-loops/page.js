@@ -183,6 +183,13 @@ function render() {
     }
   }
 
+  const activeIdx = activeId ? list.findIndex((l) => l.id === activeId) : -1;
+  if (activeIdx >= shown) {
+    shown = Math.ceil((activeIdx + 1) / PAGE_SIZE) * PAGE_SIZE;
+  } else if (activeIdx === -1) {
+    activeId = list[0]?.id ?? null;
+  }
+
   const visible = list.slice(0, shown);
   $("near-summary").innerHTML = note;
   $("loops").innerHTML = visible.map((l) => {
@@ -205,7 +212,6 @@ function render() {
     $("show-more").textContent = `Show more (${remaining} left)`;
   }
 
-  if (!visible.some((l) => l.id === activeId)) activeId = visible[0]?.id ?? null;
   for (const card of document.querySelectorAll(".loop-card")) {
     card.addEventListener("click", (e) => {
       if (e.target.dataset.gpx) return downloadGpx(e.target.dataset.gpx);
