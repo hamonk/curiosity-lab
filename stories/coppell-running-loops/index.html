@@ -21,19 +21,11 @@
     <header class="hero hero-compact">
       <p class="kicker">Trails &amp; Loops · Coppell, TX</p>
       <h1>Every loop in Coppell, <em>your way</em></h1>
-      <p class="dek">Loops from 0.3 to 12.5 miles that finish where they start and never repeat a stretch. Filter by length and how much stays on walk or cycling paths vs. roads and busy streets. Click the map to set your starting point.</p>
+      <p class="dek">Loops from 0.3 to 12.5 miles that finish where they start and never repeat a stretch. Filter by length and walk/cycling paths vs. roads and busy streets, then click any loop on the map to inspect its details.</p>
     </header>
 
     <section class="map-app">
       <aside class="map-side">
-        <div class="side-actions">
-          <button class="ghost-button" id="locate" type="button">◎ Use my location</button>
-          <div class="segmented segmented-sm" id="scope" role="group" aria-label="Search area">
-            <button data-scope="near" aria-pressed="true">Near pin</button>
-            <button data-scope="all" aria-pressed="false">All Coppell</button>
-          </div>
-        </div>
-
         <div class="filter-box" aria-label="Loop filters">
           <div>
             <div class="filter-head">
@@ -87,7 +79,6 @@
               <option value="roads">Sort: Least roads</option>
               <option value="short">Sort: Shortest</option>
               <option value="long">Sort: Longest</option>
-              <option value="near">Sort: Nearest</option>
             </select>
             <button class="link-button" id="reset-filters" type="button" hidden>Reset filters</button>
           </div>
@@ -100,6 +91,7 @@
       </aside>
       <div class="map-wrap">
         <div id="map" aria-label="Map of walk and cycling loops"></div>
+        <div class="loop-detail" id="loop-detail" hidden aria-live="polite"></div>
         <div class="map-legend" id="legend"></div>
       </div>
     </section>
@@ -109,7 +101,7 @@
         <h2>How the loops are found</h2>
         <p>Every street, sidewalk, walking path and cycling path in and around Coppell comes from OpenStreetMap. Each stretch gets a cost per metre: <b>1</b> on dedicated walk and cycling paths, <b>2</b> on sidewalks and quiet residential roads, and <b>4 to 14</b> on busy streets with traffic, depending on road class. Crossing a road adds the cost of 80 extra metres.</p>
         <p>To cover every distance without gaps, the script extracts all elementary 100%-path cycles from the trail network and also searches from starting points every 350 m across the city across turnaround distances from 0.45 to 11.5 miles. Each loop heads out on the cheapest route and returns on the cheapest route sharing no street with the way out. Loops from 0.3 to 12.5 miles are kept, ranked by average cost per metre, and near-duplicates are dropped.</p>
-        <p>A loop has no fixed start: you can join it at the point nearest to you, and the start marker shows where. The GPX file starts there too, ready for a watch, bike computer or Strava.</p>
+        <p>Click any loop on the map or in the list to inspect its breakdown of paths vs. roads and download a GPX file ready for a watch, bike computer or Strava.</p>
         <ul class="method">
           <li><b>Map data quality.</b> OpenStreetMap doesn't map every sidewalk; where a sidewalk is missing, a loop may follow the street it runs along. Check busy crossings before you go.</li>
           <li><b>Private paths are skipped</b> (OpenStreetMap <code>access=private</code> or <code>foot=no</code>), and so are driveways and parking-lot aisles.</li>
