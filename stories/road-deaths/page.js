@@ -197,24 +197,31 @@ const causeBars = rankBars($("cause-bars"), {
   tip: causeTip,
 });
 
+const causeCards = new Map();
+for (const f of causes.factors) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "stat red cause-card";
+  btn.dataset.factor = f.id;
+  btn.innerHTML = `<div class="value"></div><div class="label"></div><div class="sub"></div>`;
+  btn.addEventListener("click", () => setFactor(f.id));
+  $("cause-cards").appendChild(btn);
+  causeCards.set(f.id, btn);
+}
+
 function renderCauseCards() {
   const s = causesByState[selected];
-  $("cause-cards").innerHTML = causes.factors
-    .map((f) => {
-      const sv = s.series[f.id][last];
-      const uv = usCauses.series[f.id][last];
-      const fv = causes.france[f.id];
-      const frText = fv === null ? "n/a" : fmtPct(fv);
-      return `<button type="button" class="stat red cause-card" data-factor="${f.id}" aria-pressed="${f.id === factor}">
-        <div class="value">${fmtPct(sv)}</div>
-        <div class="label">${f.label} in <b>${selected}</b> (${fmt.int(s.counts[f.id])} deaths, ${years[last]})</div>
-        <div class="sub"><span>US <b>${fmtPct(uv)}</b></span><span>France <b class="t-teal">${frText}</b></span></div>
-      </button>`;
-    })
-    .join("");
-  $("cause-cards").querySelectorAll("[data-factor]").forEach((b) =>
-    b.addEventListener("click", () => setFactor(b.dataset.factor))
-  );
+  for (const f of causes.factors) {
+    const btn = causeCards.get(f.id);
+    const sv = s.series[f.id][last];
+    const uv = usCauses.series[f.id][last];
+    const fv = causes.france[f.id];
+    const frText = fv === null ? "n/a" : fmtPct(fv);
+    btn.setAttribute("aria-pressed", String(f.id === factor));
+    btn.querySelector(".value").textContent = fmtPct(sv);
+    btn.querySelector(".label").innerHTML = `${f.label} in <b>${selected}</b> (${fmt.int(s.counts[f.id])} deaths, ${years[last]})`;
+    btn.querySelector(".sub").innerHTML = `<span>US <b>${fmtPct(uv)}</b></span><span>France <b class="t-teal">${frText}</b></span>`;
+  }
 }
 
 function refreshCauses() {
